@@ -45,6 +45,10 @@
           <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg></span>
           <span data-i18n="nav.video">Vídeo</span>
         </button>
+        <button class="nav-item" data-tab="music" type="button">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+          <span data-i18n="nav.music">Música</span>
+        </button>
 
         <div class="sidebar-footer">
           <button id="preview-btn" type="button" class="ghost-btn" data-i18n="sidebar.preview">Abrir preview</button>
@@ -812,6 +816,119 @@
             </div>
             <div class="video-gallery" id="video-gallery"></div>
             <p class="hint" id="video-upload-status"></p>
+          </div>
+        </section>
+
+        <!-- ============ MÚSICA ============ -->
+        <section class="tab-panel" data-panel="music" hidden>
+          <header class="panel-head">
+            <h1 data-i18n="nav.music">Música</h1>
+            <p data-i18n="music.sub">O que está tocando no PC aparece no celular, e você controla por lá.</p>
+          </header>
+
+          <div class="block">
+            <div class="field">
+              <label class="switch">
+                <input type="checkbox" id="music-enabled" />
+                <span data-i18n="music.enabled">Mostrar a música no painel</span>
+              </label>
+              <p class="hint field-hint" data-i18n="music.enabledHint">Uma linha no rodapé mostra a música. Toque nela para abrir o player completo. Sem nada tocando, ela some.</p>
+            </div>
+            <details class="manual-install">
+              <summary data-i18n="music.helpTitle">Funciona com quais programas?</summary>
+              <ol class="hint manual-steps">
+                <li data-i18n-html="music.help1"></li>
+                <li data-i18n-html="music.help2"></li>
+                <li data-i18n-html="music.help3"></li>
+              </ol>
+            </details>
+          </div>
+
+          <div class="block music-option">
+            <div class="block-head">
+              <h2 data-i18n="music.modelsTitle">Em quais telas</h2>
+              <p class="hint" data-i18n="music.modelsHint">Marque os modelos em que a linha aparece.</p>
+            </div>
+            <div class="card-toggle-list">
+              <label class="card-toggle"><input type="checkbox" class="music-model" data-model="full" /><span data-i18n="model.full">Completo</span></label>
+              <label class="card-toggle"><input type="checkbox" class="music-model" data-model="minimal" /><span data-i18n="model.minimal">Minimalista</span></label>
+              <label class="card-toggle"><input type="checkbox" class="music-model" data-model="amoled" /><span data-i18n="model.amoled">AMOLED</span></label>
+              <label class="card-toggle"><input type="checkbox" class="music-model" data-model="temps" /><span data-i18n="model.temps">Temperaturas</span></label>
+              <label class="card-toggle"><input type="checkbox" class="music-model" data-model="glass" /><span data-i18n="model.glass">Vidro</span></label>
+              <label class="card-toggle"><input type="checkbox" class="music-model" data-model="osd" /><span data-i18n="model.osd">Afterburner</span></label>
+            </div>
+            <div class="field">
+              <label class="switch">
+                <input type="checkbox" id="music-screensaver" />
+                <span data-i18n="music.screensaver">Mostrar também sobre o descanso de tela</span>
+              </label>
+            </div>
+            <div class="field">
+              <label class="switch">
+                <input type="checkbox" id="music-hide-paused" />
+                <span data-i18n="music.hidePaused">Esconder quando a música ficar pausada</span>
+              </label>
+              <p class="hint field-hint" data-i18n="music.hidePausedHint">Some depois de 20 segundos de pausa. Toque na tela para ela voltar.</p>
+            </div>
+          </div>
+
+          <div class="block music-option">
+            <div class="block-head">
+              <h2 data-i18n="music.lineTitle">Linha da música</h2>
+            </div>
+            <div class="field">
+              <label data-i18n="music.style">Estilo</label>
+              <div class="segmented compact" id="seg-music-style">
+                <button type="button" class="seg-option" data-value="card" data-i18n="music.styleCard">Capa e botões</button>
+                <button type="button" class="seg-option" data-value="text" data-i18n="music.styleText">Só o texto</button>
+              </div>
+            </div>
+            <div class="field">
+              <label data-i18n="music.scroll">Texto correndo</label>
+              <div class="segmented compact" id="seg-music-scroll">
+                <button type="button" class="seg-option" data-value="auto" data-i18n="music.scrollAuto">Só quando não couber</button>
+                <button type="button" class="seg-option" data-value="always" data-i18n="music.scrollAlways">Sempre</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="music-scale" data-i18n="music.scale">Tamanho</label>
+              <div class="slider-row">
+                <input type="range" id="music-scale" min="0.8" max="1.6" step="0.05" />
+                <span id="music-scale-value" class="slider-value">100%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="block music-option">
+            <div class="block-head">
+              <h2 data-i18n="music.playerTitle">Fonte e player</h2>
+            </div>
+            <div class="field">
+              <label data-i18n="music.font">Fonte da música</label>
+              <div class="segmented compact" id="seg-music-font">
+                <button type="button" class="seg-option" data-value="inter" data-i18n="music.fontInter" style="font-family:'Inter'">Estilo Apple</button>
+                <button type="button" class="seg-option" data-value="figtree" data-i18n="music.fontFigtree" style="font-family:'Figtree'">Estilo Spotify</button>
+                <button type="button" class="seg-option" data-value="panel" data-i18n="music.fontPanel">A mesma do painel</button>
+              </div>
+              <p class="hint field-hint" data-i18n="music.fontHint">As fontes da Apple e do Spotify não podem ser distribuídas. Estas são livres e bem parecidas: Inter e Figtree.</p>
+            </div>
+            <div class="field">
+              <label class="switch">
+                <input type="checkbox" id="music-hd-covers" />
+                <span data-i18n="music.hdCovers">Buscar capas em alta qualidade</span>
+              </label>
+              <p class="hint field-hint" data-i18n="music.hdCoversHint"></p>
+            </div>
+            <div class="field">
+              <label data-i18n="music.autoClose">Voltar sozinho para o painel</label>
+              <div class="segmented compact" id="seg-music-close">
+                <button type="button" class="seg-option" data-value="15" data-i18n="music.close15">15 s</button>
+                <button type="button" class="seg-option" data-value="30" data-i18n="music.close30">30 s</button>
+                <button type="button" class="seg-option" data-value="60" data-i18n="music.close60">1 minuto</button>
+                <button type="button" class="seg-option" data-value="0" data-i18n="music.closeNever">Não voltar</button>
+              </div>
+              <p class="hint field-hint" data-i18n="music.autoCloseHint">Depois desse tempo sem ninguém encostar na tela, o player fecha e os sensores voltam.</p>
+            </div>
           </div>
         </section>
 

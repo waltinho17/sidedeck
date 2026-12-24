@@ -2,6 +2,7 @@ The fonts in this folder are unmodified copies from Google Fonts:
 
 chakra-petch-*.woff2  Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git)
 exo2.woff2            Copyright 2013 The Exo 2 Project Authors (https://github.com/googlefonts/Exo-2.0)
+figtree*.woff2        Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
 inter.woff2           Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 orbitron.woff2        Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name: "Orbitron".
 oxanium.woff2         Copyright 2019 The Oxanium Project Authors (https://github.com/sevmeyer/oxanium)

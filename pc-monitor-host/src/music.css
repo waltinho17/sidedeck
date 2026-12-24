@@ -1,0 +1,438 @@
+/* Now-playing line and full player (music.js). */
+
+.music-bar,
+.mp {
+  font-family: var(--music-font, "Inter", Roboto, sans-serif);
+  -webkit-tap-highlight-color: transparent;
+}
+.music-bar button,
+.mp button {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.music-bar button:disabled,
+.mp button:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+.music-bar button:focus-visible,
+.mp button:focus-visible,
+.mp-range:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* ---------- Running text ---------- */
+
+.marquee {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  min-width: 0;
+}
+.mq-track { display: inline-flex; }
+.mq-copy { white-space: pre; }
+.marquee.running .mq-track {
+  gap: var(--mq-gap);
+  will-change: transform;
+  /* Rests at the start of the text before each lap, so it can be read. */
+  animation: mq-lap var(--mq-time) steps(var(--mq-steps, 600)) infinite;
+}
+.marquee.running.nonstop .mq-track { animation: mq-nonstop var(--mq-time) steps(var(--mq-steps, 600)) infinite; }
+/* Text that is moving fades in and out at the edges instead of being cut. */
+.marquee.running {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 1em, #000 calc(100% - 1.5em), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 1em, #000 calc(100% - 1.5em), transparent);
+}
+.marquee.running:not(.nonstop) {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1.5em), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 1.5em), transparent);
+}
+@keyframes mq-lap {
+  0%, 20% { transform: translateX(0); }
+  100% { transform: translateX(var(--mq-shift)); }
+}
+@keyframes mq-nonstop {
+  to { transform: translateX(var(--mq-shift)); }
+}
+
+/* ---------- Cover ---------- */
+
+.music-cover {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+.music-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.music-cover svg { width: 42%; height: 42%; opacity: 0.5; }
+.music-cover:not(.empty) svg,
+.music-cover.empty img { display: none; }
+
+/* ---------- Line at the bottom ---------- */
+
+.music-bar {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  /* Never under 48 px: it's a touch target on a small phone. */
+  height: calc(clamp(48px, 13vh, 104px) * var(--music-scale, 1));
+  min-height: 48px;
+  font-size: calc(clamp(15px, 4.6vh, 34px) * var(--music-scale, 1));
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+.mb-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.mb-progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.music-bar .mb-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0 0.6em 0 0.9em;
+  text-align: left;
+}
+.mb-cover {
+  height: 2.3em;
+  width: 2.3em;
+  border-radius: 0.35em;
+}
+.mb-texts { flex: 1 1 auto; min-width: 0; line-height: 1.22; }
+.mb-title { font-weight: 650; letter-spacing: -0.01em; }
+.mb-artist {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 0.8em;
+  color: var(--text-muted);
+}
+.mb-app { display: inline-flex; flex-shrink: 0; }
+.mb-app svg { width: 1.05em; height: 1.05em; }
+.mb-artist-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mb-line { flex: 1 1 auto; font-weight: 550; letter-spacing: 0; }
+.mb-btn {
+  flex: 0 0 auto;
+  width: clamp(48px, 3.2em, 110px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mb-btn svg { width: 1.5em; height: 1.5em; }
+.mb-btn:active svg,
+.mp-btn:active svg { transform: scale(0.86); }
+.mb-btn:last-child { margin-right: 0.5em; }
+.music-bar.paused .mb-cover,
+.music-bar.paused .mb-texts,
+.music-bar.paused .mb-line { opacity: 0.6; }
+
+.music-bar[data-style="card"] .mb-line { display: none; }
+
+/* Only the running text, like a song title on an animated wallpaper. The
+   line is thinner, but still tall enough for a finger. */
+.music-bar[data-style="text"] {
+  height: calc(clamp(40px, 10vh, 84px) * var(--music-scale, 1));
+  min-height: 40px;
+  background: none;
+}
+.music-bar[data-style="text"] .mb-cover,
+.music-bar[data-style="text"] .mb-texts,
+.music-bar[data-style="text"] .mb-btn,
+.music-bar[data-style="text"] .mb-progress { display: none; }
+.music-bar[data-style="text"] .mb-line { text-align: center; }
+
+body.bg-always .music-bar[data-style="card"],
+body.screensaver-active .music-bar[data-style="card"] { background: rgba(0, 0, 0, 0.45); }
+body.bg-always .music-bar[data-style="text"],
+body.screensaver-active .music-bar[data-style="text"] { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
+body.model-amoled:not(.bg-always) .music-bar { background: #000; }
+
+/* Over the screensaver video, or covered by it and then not touchable. */
+body.screensaver-active.music-over-video .music-bar { z-index: 1000; }
+body.screensaver-active:not(.music-over-video) .music-bar { pointer-events: none; }
+body.screensaver-active.music-over-video.music-on .ss-temps[data-corner^="bottom"] { bottom: var(--music-bar-height, 0); }
+
+/* ---------- Full player ---------- */
+
+.mp {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* Everything inside is in em, so one size fits any screen. */
+  font-size: clamp(12px, min(4.4vh, 2.2vw), 34px);
+  padding: 0.9em 1.8em 1.1em;
+  color: #fff;
+  background: #101014;
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+.mp.open { transform: none; }
+.mp-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.mp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgba(0, 0, 0, var(--mp-veil, 0.55)), rgba(0, 0, 0, calc(var(--mp-veil, 0.55) + 0.18)));
+}
+body.model-amoled .mp::before { background: rgba(0, 0, 0, 0.86); }
+body.player-covering > *:not(.mp):not(.host-away-screen) { visibility: hidden; }
+
+.mp-top {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+  min-height: 44px;
+}
+.mp-sources {
+  display: flex;
+  gap: 0.5em;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mp-sources::-webkit-scrollbar { display: none; }
+.mp-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  white-space: nowrap;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+}
+.mp-source svg { width: 1.35em; height: 1.35em; flex-shrink: 0; }
+.mp button.mp-source {
+  font-size: 0.85em;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 1.1em;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.mp button.mp-source[aria-pressed="true"] { background: #fff; color: #111; }
+.mp-sensors {
+  margin-left: auto;
+  display: flex;
+  align-items: baseline;
+  gap: 1.1em;
+  white-space: nowrap;
+  font-size: 0.85em;
+  color: rgba(255, 255, 255, 0.66);
+  font-variant-numeric: tabular-nums;
+}
+.mp-sensor b { color: #fff; font-weight: 650; }
+.mp-clock { color: #fff; font-weight: 650; }
+
+.mp-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 44px;
+  border-radius: 99px;
+}
+.mp-btn svg { width: 1.6em; height: 1.6em; transition: transform 0.12s ease; }
+.mp-close { margin-right: -0.6em; }
+
+.mp-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 2.4em;
+}
+.mp-art {
+  flex: 0 0 auto;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.mp-cover {
+  height: min(100%, 38vw, 15.5em);
+  aspect-ratio: 1;
+  border-radius: 0.7em;
+  box-shadow: 0 0.6em 2em rgba(0, 0, 0, 0.4);
+  transition: transform 0.3s ease;
+}
+.mp.paused .mp-cover { transform: scale(0.93); }
+
+.mp-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mp-title { font-size: 1.75em; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.mp-artist { font-size: 1.05em; line-height: 1.4; color: rgba(255, 255, 255, 0.72); min-height: 1.4em; }
+
+/* Thin track, tall invisible area around it for the finger. */
+.mp-range {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  background: none;
+  border-radius: 8px;
+  touch-action: none;
+  cursor: pointer;
+}
+.mp-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #fff var(--fill, 0%), rgba(255, 255, 255, 0.26) var(--fill, 0%));
+}
+.mp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.mp-range::-moz-range-track { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.26); }
+.mp-range::-moz-range-progress { height: 6px; border-radius: 6px; background: #fff; }
+.mp-range::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; }
+/* Apps that don't allow seeking: a plain progress bar. */
+.mp-range:disabled { cursor: default; }
+.mp-range:disabled::-webkit-slider-thumb { visibility: hidden; }
+.mp-range:disabled::-moz-range-thumb { visibility: hidden; }
+
+.mp-progress { margin-top: 0.2em; }
+.mp-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -8px;
+  font-size: 0.75em;
+  color: rgba(255, 255, 255, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 24em;
+  width: 100%;
+  margin: 0.2em auto;
+}
+.mp-skip { width: 3.8em; height: 3.8em; }
+.mp-skip svg { width: 2.3em; height: 2.3em; }
+.mp-previous { transform: scaleX(-1); }
+.mp-toggle { width: 4.4em; height: 4.4em; }
+.mp-toggle svg { width: 3em; height: 3em; }
+.mp-side { width: 3em; opacity: 0.6; position: relative; }
+.mp-side svg { width: 1.35em; height: 1.35em; }
+.mp-side[aria-pressed="true"] { opacity: 1; }
+/* On/off isn't told by brightness alone: a dot marks what's on. */
+.mp-side[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.mp-side.one::before {
+  content: "1";
+  position: absolute;
+  font-size: 0.62em;
+  font-weight: 800;
+}
+
+/* YouTube: jump buttons instead of shuffle and repeat. */
+.mp-jump { display: none; width: 3.8em; height: 3.8em; }
+.mp-jump svg { width: 2.2em; height: 2.2em; overflow: visible; }
+.skip-label {
+  font-size: 7.6px;
+  font-weight: 700;
+  fill: currentColor;
+  stroke: none;
+  text-anchor: middle;
+}
+.mp.video .mp-jump { display: inline-flex; }
+.mp.video .mp-side { display: none; }
+
+.mp-volume {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.mp-mute { margin-left: -12px; }
+.mp-mute svg { width: 1.3em; height: 1.3em; }
+.mp-volume-value {
+  flex: 0 0 auto;
+  min-width: 3em;
+  text-align: right;
+  font-size: 0.8em;
+  color: rgba(255, 255, 255, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  /* The app names get a row of their own: beside the sensors they'd be cut. */
+  .mp-top { flex-wrap: wrap; row-gap: 0; }
+  .mp-sources { order: 1; flex: 0 0 100%; }
+  .mp-top .mp-sensors { margin-left: 0; }
+  .mp-top .mp-close { margin-left: auto; }
+  .mp { font-size: clamp(13px, min(4.2vw, 2.3vh), 34px); padding: 1em 1.4em 1.6em; }
+  .mp-body { flex-direction: column; align-items: stretch; gap: 1.2em; }
+  .mp-art { flex: 1 1 0; min-height: 0; justify-content: center; }
+  .mp-cover { height: min(100%, 78vw); }
+  .mp-main { flex: 0 0 auto; }
+}

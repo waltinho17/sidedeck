@@ -6,9 +6,11 @@ mod hardware;
 mod i18n;
 mod integrations;
 mod log;
+mod media;
 mod paths;
 mod phone;
 mod settings;
+mod song_info;
 mod ws_server;
 
 use std::os::windows::process::CommandExt;

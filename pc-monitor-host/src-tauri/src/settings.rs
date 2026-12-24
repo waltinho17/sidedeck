@@ -493,6 +493,49 @@ pub struct DeviceLabels {
     pub gpu: String,
 }
 
+/// The now-playing line at the bottom of the panel and the full player it
+/// opens. Shared by every model.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(default)]
+pub struct MusicConfig {
+    pub enabled: bool,
+    /// Models that show the line (see `MODELS`).
+    pub models: Vec<String>,
+    /// "card" (cover, title, artist, buttons) | "text" (one running line)
+    pub style: String,
+    /// "auto" (only when the text doesn't fit) | "always"
+    pub scroll: String,
+    /// "inter" | "figtree" | "panel" (same font as the rest of the panel)
+    pub font: String,
+    pub scale: f32,
+    /// Look up a sharp cover online for songs playing in a browser.
+    pub hd_covers: bool,
+    /// Keep the line over the screensaver video.
+    pub on_screensaver: bool,
+    /// Hide the line some time after the music is paused.
+    pub hide_paused: bool,
+    /// The full player goes back to the sensors after this many seconds
+    /// without a touch; 0 = stays open.
+    pub auto_close_s: u32,
+}
+
+impl Default for MusicConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            models: strings(&MODELS),
+            style: "card".into(),
+            scroll: "auto".into(),
+            font: "inter".into(),
+            scale: 1.0,
+            hd_covers: true,
+            on_screensaver: true,
+            hide_paused: false,
+            auto_close_s: 30,
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Settings {
     pub update_interval_ms: u64,
@@ -502,6 +545,8 @@ pub struct Settings {
     pub models: ModelConfigs,
     #[serde(default)]
     pub labels: DeviceLabels,
+    #[serde(default)]
+    pub music: MusicConfig,
     /// One of `MODELS`.
     pub dashboard_mode: String,
     /// Phone mounted as a permanent screen: the host wakes it, keeps the
@@ -551,6 +596,7 @@ impl Settings {
             "dashboard_mode": mode,
             "dedicated_screen": self.dedicated_screen,
             "labels": self.labels,
+            "music": self.music,
             "language": crate::i18n::effective(&self.language),
             "theme": model.theme,
             "display": model.display,
@@ -566,6 +612,7 @@ impl Default for Settings {
             screensaver: ScreensaverConfig::default(),
             models: ModelConfigs::default(),
             labels: DeviceLabels::default(),
+            music: MusicConfig::default(),
             dashboard_mode: "full".into(),
             dedicated_screen: false,
             language: default_language(),

@@ -567,6 +567,9 @@ input[type="color"] {
   grid-template-columns: repeat(3, 1fr);
   gap: 9px;
 }
+.card-toggle-list + .field {
+  margin-top: 16px;
+}
 .card-toggle {
   display: flex;
   align-items: center;

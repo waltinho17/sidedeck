@@ -709,10 +709,10 @@ body.square-style .mini-track {
   width: auto;
   overflow: visible;
 }
-.dashboard-temps[data-style="rings"] .temps-cpu .temps-ring { height: calc(64vh * var(--temps-cpu-scale)); }
-.dashboard-temps[data-style="rings"] .temps-gpu .temps-ring { height: calc(44vh * var(--temps-gpu-scale)); }
-.dashboard-temps[data-style="rings"][data-layout="column"] .temps-cpu .temps-ring { height: calc(46vh * var(--temps-cpu-scale)); }
-.dashboard-temps[data-style="rings"][data-layout="column"] .temps-gpu .temps-ring { height: calc(32vh * var(--temps-gpu-scale)); }
+.dashboard-temps[data-style="rings"] .temps-cpu .temps-ring { height: calc(64vh * var(--panel-fit, 1) * var(--temps-cpu-scale)); }
+.dashboard-temps[data-style="rings"] .temps-gpu .temps-ring { height: calc(44vh * var(--panel-fit, 1) * var(--temps-gpu-scale)); }
+.dashboard-temps[data-style="rings"][data-layout="column"] .temps-cpu .temps-ring { height: calc(46vh * var(--panel-fit, 1) * var(--temps-cpu-scale)); }
+.dashboard-temps[data-style="rings"][data-layout="column"] .temps-gpu .temps-ring { height: calc(32vh * var(--panel-fit, 1) * var(--temps-gpu-scale)); }
 .temps-ring-unit {
   font-size: 0.45em;
   fill: var(--accent);

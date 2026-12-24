@@ -1,5 +1,15 @@
 # Alterações / Changelog
 
+## 1.5.0 — 24/12/2026
+
+**Novidades**
+- **Música no painel**: uma linha no rodapé mostra o que está tocando no PC (Spotify, YouTube Music no navegador e qualquer app que apareça no controle de mídia do Windows), com capa, progresso, pausar e próxima. Sem login.
+- **Player completo no celular**: um toque na linha abre o player em tela cheia, com capa, avançar na música, aleatório, repetir, volume do PC, troca entre os apps abertos e as temperaturas sempre à vista. Volta sozinho para o painel.
+- O painel reconhece o **site** que está tocando no navegador (YouTube Music, YouTube, SoundCloud...) e mostra o nome e o ícone dele. A capa pequena do navegador é trocada pela oficial em alta, buscada pelo nome da música no Deezer e no iTunes (dá para desligar).
+- No navegador só aparecem sites de música e o YouTube; o som de outras páginas (redes sociais, conversas) nunca vai para o painel. Vídeos do **YouTube** ganham botões de voltar 10 s e avançar 30 s.
+- Nova aba **Música**: em quais modelos aparece, estilo (capa e botões ou só o texto correndo), fonte, tamanho e o que fazer na pausa e no descanso de tela.
+- Só a página do próprio painel pode ver e controlar a música; outros sites abertos no navegador são recusados.
+
 ## 1.4.0 — 28/10/2026
 
 **Novidades**
@@ -19,6 +29,15 @@
 Versão anterior publicada.
 
 ---
+
+## 1.5.0 (English)
+
+- **Now playing** line on the panel: whatever plays on the PC (Spotify, YouTube Music in the browser, any app in the Windows media controls), with cover, progress, pause and next. No login.
+- **Full player** on the phone: tap the line for cover, seeking, shuffle, repeat, PC volume, switching between apps, and your temperatures still in sight. Goes back to the panel by itself.
+- The panel recognizes the **site** playing in the browser (YouTube Music, YouTube, SoundCloud...) and shows its name and icon. The tiny browser cover is replaced by the official one, looked up by song name on Deezer and iTunes (can be turned off).
+- From browsers, only music sites and YouTube show up; sound from other pages (social media, chats) never reaches the panel. **YouTube** videos get back 10 s and forward 30 s buttons.
+- New **Music** tab: which models show it, style (cover and buttons, or just running text), font, size, and what to do when paused or over the screensaver.
+- Only the panel's own page can see and control the music; other websites are refused.
 
 ## 1.4.0 (English)
 

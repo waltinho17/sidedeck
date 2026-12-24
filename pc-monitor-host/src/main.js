@@ -1,3 +1,5 @@
+import { initMusic, applyMusicConfig, applyMedia, applyMusicSensors } from "./music.js";
+
 const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
 const WS_URL = "ws://localhost:8080";
 const RECONNECT_DELAY_MS = 2000;
@@ -275,6 +277,7 @@ function updateClock() {
   } else {
     setText("clock", `${String(hours24).padStart(2, "0")}:${minutes}`);
   }
+  setText("mp-clock", document.getElementById("clock").textContent);
 }
 
 function renderStorage(drives) {
@@ -827,6 +830,14 @@ function applySample(data) {
   applyCardsSample(data);
   applyOsdSample(data);
   applyFps(data.fps);
+  applyMusicSensors(data);
+}
+
+/** False when there's no live connection to the PC. */
+function sendCommand(command) {
+  if (!socket || socket.readyState !== WebSocket.OPEN) return false;
+  socket.send(JSON.stringify(command));
+  return true;
 }
 
 const tauriInvoke = window.__TAURI__?.core?.invoke;
@@ -866,7 +877,8 @@ function connectWebSocket() {
     if (hostAway !== false) setHostAway(false);
     try {
       const data = JSON.parse(event.data);
-      applySample(data);
+      if (data.type === "media") applyMedia(data.media);
+      else applySample(data);
     } catch (err) {
       console.error("Invalid payload from host", err);
     }
@@ -932,6 +944,7 @@ function applyTheme(theme) {
   if (theme.accent_color_2) root.setProperty("--accent-2", theme.accent_color_2);
   if (typeof theme.font_scale === "number") root.setProperty("--font-scale", theme.font_scale);
   if (typeof theme.density === "number") root.setProperty("--density", theme.density);
+  themeScale = { font: theme.font_scale ?? 1, density: theme.density ?? 1 };
   root.setProperty("--font-family", FONT_STACKS[theme.font_family] || SYSTEM_FONT);
 
   const brandEl = document.getElementById("brand-text");
@@ -1161,6 +1174,32 @@ function applyCardVisibility(cards) {
   );
 }
 
+let themeScale = { font: 1, density: 1 };
+let musicBarHeight = 0;
+
+/** The music line takes height from the panel, whose sizes come from the
+ *  screen height: shrink its content by the same proportion, so nothing is
+ *  cut off and the layout looks the same, just a little smaller. */
+function fitPanelToMusicBar() {
+  const panel = document.getElementById(`dashboard-${dashboardMode}`);
+  if (!panel) return;
+  const height = panel.clientHeight;
+  const fit = musicBarHeight && height ? height / (height + musicBarHeight) : 1;
+  panel.style.setProperty("--panel-fit", fit.toFixed(3));
+  panel.style.setProperty("--font-scale", (themeScale.font * fit).toFixed(3));
+  panel.style.setProperty("--density", (themeScale.density * fit).toFixed(3));
+}
+
+function onMusicBarResize(height) {
+  musicBarHeight = height;
+  fitPanelToMusicBar();
+  layoutMiniGrid();
+  updateCardZoom();
+  osdFit = 0;
+  fitOsd();
+  if (dashboardMode === "glass") updateGlassEffects();
+}
+
 let screensaverIntervalId = null;
 let screensaverTimeoutId = null;
 let lastScreensaverConfigJson = null;
@@ -1334,13 +1373,18 @@ async function pollConfig() {
   applyTheme(config.theme || {});
   applyDisplay(config.display || {});
   applyDashboardMode(config.dashboard_mode);
+  applyMusicConfig(config.music, dashboardMode, config.language);
+  fitPanelToMusicBar();
   applyCardVisibility(config.cards || {});
   applyScreensaver(config.screensaver || {});
   updateGlassEffects();
   updateCardZoom();
 }
 
+window.addEventListener("resize", fitPanelToMusicBar);
+
 window.addEventListener("DOMContentLoaded", async () => {
+  initMusic(sendCommand, onMusicBarResize);
   updateClock();
   setInterval(updateClock, 1000);
   initMiniRingLengths();

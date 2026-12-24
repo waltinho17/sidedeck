@@ -37,12 +37,17 @@ Screens that show your PC's temperatures — the LCD on some water coolers, the 
 
 - **Six panel models** — Full, Minimal, AMOLED (pure black), Temperatures, Glass (iOS-style) and Afterburner (MSI-style text lines that mirror your Afterburner OSD). Preview each one before using it, on the PC or right on the phone, and switch with one click.
 - **Make it yours** — over 30 color presets, your own colors or the colors of your RGB lighting (imported from [OpenRGB](https://openrgb.org)), 7 fonts, sizes, spacing, units, clock on or off, and which sensors show up — arranged by dragging them on a copy of the phone screen. Each model keeps its own look.
+- **Control your music from the phone** — whatever plays on the PC (Spotify, YouTube Music and others) shows at the bottom of the panel. From browsers, only music sites and YouTube, which gets −10 s and +30 s buttons. Tap it for a full player: cover, pause, skip, seek and volume. No login.
 - **One-click phone setup** — plug the phone in and SideDeck installs its display app over the cable. A step-by-step guide is built in.
 - **Set and forget** — starts with Windows, reconnects by itself, and in *Dedicated screen* mode the phone wakes up with the PC and dims when it shuts down. Made for a phone mounted inside the case.
 - **Video or picture backgrounds** — use a video or a photo as the panel background or as a screensaver, with your temperatures on top, and choose how it fits the screen (fill, show whole or stretch). The Glass model frosts the background behind its cards.
 - **Tells you about new versions** — the version is shown at the bottom of the window and, when a newer one exists, a button takes you straight to the download.
-- **Light and private** — native app that lives in the tray, needs no admin rights and sends nothing of yours anywhere (the only internet request is asking GitHub whether a newer version exists).
+- **Light and private** — native app that lives in the tray, needs no admin rights and sends nothing of yours anywhere (the only internet requests are asking GitHub whether a newer version exists and, for music playing in a browser, looking up the cover by song name on Deezer and iTunes, which you can turn off).
 - **English and Portuguese.**
+
+<p align="center">
+  <img src="docs/images/music-player.png" width="720" alt="Music player open on the phone" />
+</p>
 
 ## Panel models
 

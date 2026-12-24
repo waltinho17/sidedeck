@@ -9,6 +9,7 @@ use tokio::sync::watch;
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::hardware::HardwareMonitor;
+use crate::media::Media;
 use crate::paths;
 use crate::settings::{AppState, CardsEnabled};
 
@@ -20,6 +21,9 @@ fn route(path: &str) -> Option<(PathBuf, &'static str)> {
         "/" | "/index.html" => Some((web.join("index.html"), "text/html; charset=utf-8")),
         "/styles.css" => Some((web.join("styles.css"), "text/css; charset=utf-8")),
         "/main.js" => Some((web.join("main.js"), "application/javascript; charset=utf-8")),
+        "/music.css" => Some((web.join("music.css"), "text/css; charset=utf-8")),
+        "/music.js" => Some((web.join("music.js"), "application/javascript; charset=utf-8")),
+        "/app-icons.js" => Some((web.join("app-icons.js"), "application/javascript; charset=utf-8")),
         "/fonts.css" => Some((web.join("fonts.css"), "text/css; charset=utf-8")),
         _ if path.starts_with("/assets/") => {
             let relative = path.trim_start_matches('/');
@@ -105,7 +109,7 @@ async fn write_response(stream: &mut TcpStream, status: &str, content_type: &str
     let _ = stream.write_all(body).await;
 }
 
-async fn handle_http(mut stream: TcpStream, state: Arc<AppState>) {
+async fn handle_http(mut stream: TcpStream, state: Arc<AppState>, media: Arc<Media>) {
     let mut reader = BufReader::new(&mut stream);
     let mut request_line = String::new();
     if reader.read_line(&mut request_line).await.unwrap_or(0) == 0 {
@@ -140,6 +144,16 @@ async fn handle_http(mut stream: TcpStream, state: Arc<AppState>) {
         return;
     }
 
+    // `?v=<id>`: a cover that is no longer the current one is a 404, so the
+    // usual image cache never keeps a picture under another song's id.
+    if path == "/api/media/art" {
+        match media.art(query.strip_prefix("v=").unwrap_or("")) {
+            Some((content_type, bytes)) => write_response(&mut stream, "200 OK", content_type, &bytes).await,
+            None => write_response(&mut stream, "404 Not Found", "text/plain", b"Not Found").await,
+        }
+        return;
+    }
+
     if path == "/api/videos" {
         let videos_dir = paths::videos_dir();
         let mut names: Vec<String> = Vec::new();
@@ -167,13 +181,25 @@ async fn handle_http(mut stream: TcpStream, state: Arc<AppState>) {
     }
 }
 
-async fn handle_ws(stream: TcpStream, mut rx: watch::Receiver<String>) {
+/// Browsers let any website open a WebSocket to localhost. Only the panel's
+/// own page may see what's playing and control it; the browser fills in
+/// `Origin`, so a page can't fake it. `head` is the lowercased request head.
+fn is_panel_origin(head: &str) -> bool {
+    head.lines()
+        .find_map(|line| line.strip_prefix("origin:"))
+        .is_some_and(|origin| matches!(origin.trim(), "http://localhost:8080" | "http://127.0.0.1:8080"))
+}
+
+/// `media` is None for pages that only get the hardware samples.
+async fn handle_ws(stream: TcpStream, mut rx: watch::Receiver<String>, media: Option<Arc<Media>>) {
     let ws_stream = match tokio_tungstenite::accept_async(stream).await {
         Ok(ws) => ws,
         Err(_) => return,
     };
 
     let (mut writer, mut reader) = ws_stream.split();
+    let _panel = media.as_ref().map(|m| m.panel_connected());
+    let mut media_rx = media.as_ref().map(|m| m.updates.clone());
 
     {
         let payload = rx.borrow().clone();
@@ -181,9 +207,30 @@ async fn handle_ws(stream: TcpStream, mut rx: watch::Receiver<String>) {
             return;
         }
     }
+    if let Some(rx) = &mut media_rx {
+        rx.mark_changed();
+    }
 
     loop {
         tokio::select! {
+            changed = async {
+                match &mut media_rx {
+                    Some(rx) => rx.changed().await,
+                    None => std::future::pending().await,
+                }
+            } => {
+                if changed.is_err() {
+                    break;
+                }
+                let payload = media_rx
+                    .as_mut()
+                    .and_then(|rx| rx.borrow_and_update().as_ref().map(|snapshot| snapshot.to_json()));
+                if let Some(payload) = payload {
+                    if writer.send(Message::Text(payload)).await.is_err() {
+                        break;
+                    }
+                }
+            }
             changed = rx.changed() => {
                 if changed.is_err() {
                     break;
@@ -200,6 +247,11 @@ async fn handle_ws(stream: TcpStream, mut rx: watch::Receiver<String>) {
                 match msg {
                     Some(Ok(Message::Close(_))) | None => break,
                     Some(Err(_)) => break,
+                    Some(Ok(Message::Text(text))) => {
+                        if let Some(media) = &media {
+                            media.handle_message(&text);
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -207,7 +259,7 @@ async fn handle_ws(stream: TcpStream, mut rx: watch::Receiver<String>) {
     }
 }
 
-async fn handle_connection(stream: TcpStream, rx: watch::Receiver<String>, state: Arc<AppState>) {
+async fn handle_connection(stream: TcpStream, rx: watch::Receiver<String>, state: Arc<AppState>, media: Arc<Media>) {
     let mut peek_buf = [0u8; 2048];
     let n = match stream.peek(&mut peek_buf).await {
         Ok(n) => n,
@@ -216,14 +268,15 @@ async fn handle_connection(stream: TcpStream, rx: watch::Receiver<String>, state
     let head = String::from_utf8_lossy(&peek_buf[..n]).to_lowercase();
 
     if head.contains("upgrade: websocket") {
-        handle_ws(stream, rx).await;
+        handle_ws(stream, rx, is_panel_origin(&head).then_some(media)).await;
     } else {
-        handle_http(stream, state).await;
+        handle_http(stream, state, media).await;
     }
 }
 
 pub async fn run(state: Arc<AppState>) {
     let (tx, rx) = watch::channel(String::new());
+    let media = Media::start(state.clone());
 
     let sampler_state = state.clone();
     std::thread::spawn(move || {
@@ -247,6 +300,20 @@ pub async fn run(state: Arc<AppState>) {
         .expect("failed to bind server on port 8080");
 
     while let Ok((stream, _)) = listener.accept().await {
-        tokio::spawn(handle_connection(stream, rx.clone(), state.clone()));
+        tokio::spawn(handle_connection(stream, rx.clone(), state.clone(), media.clone()));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_panel_origin;
+
+    #[test]
+    fn only_the_panel_page_is_trusted() {
+        let head = |origin: &str| format!("get / http/1.1\r\nhost: localhost:8080\r\norigin: {origin}\r\nupgrade: websocket\r\n\r\n");
+        assert!(is_panel_origin(&head("http://localhost:8080")));
+        assert!(!is_panel_origin(&head("https://example.com")));
+        assert!(!is_panel_origin(&head("http://localhost:8080.example.com")));
+        assert!(!is_panel_origin("get / http/1.1\r\nupgrade: websocket\r\n\r\n"));
     }
 }

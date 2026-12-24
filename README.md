@@ -37,12 +37,17 @@ Telas que mostram as temperaturas do PC — o LCD de alguns water coolers, as te
 
 - **Seis modelos de painel** — Completo, Minimalista, AMOLED (preto puro), Temperaturas, Vidro (estilo iOS) e Afterburner (linhas de texto como o OSD do MSI, espelhando o seu Afterburner). Veja cada um antes de usar, no PC ou direto na tela do celular, e troque com um clique.
 - **Do seu jeito** — mais de 30 paletas prontas, as suas próprias cores ou as cores do seu RGB (importadas do [OpenRGB](https://openrgb.org)), 7 fontes, tamanhos, espaçamento, unidades, relógio ligado ou desligado, e quais sensores aparecem — organizados arrastando numa cópia da tela do celular. Cada modelo guarda o próprio visual.
+- **Controle a música pelo celular** — a música que toca no PC (Spotify, YouTube Music e outros) aparece no rodapé do painel. No navegador, só sites de música e o YouTube, que ganha botões de −10 s e +30 s. Toque nela para abrir um player completo: capa, pausar, trocar de música, avançar e volume. Sem login.
 - **Celular pronto em um clique** — conecte o celular e o SideDeck instala o app do painel pelo cabo. O passo a passo está dentro do programa.
 - **Liga e esquece** — inicia com o Windows, reconecta sozinho e, no modo *Tela dedicada*, o celular acende junto com o PC e apaga quando ele desliga. Feito para um celular fixo dentro do gabinete.
 - **Fundos em vídeo ou imagem** — use um vídeo ou uma foto como fundo do painel ou como descanso de tela, com as temperaturas por cima, e escolha como ela se encaixa na tela (preencher, mostrar inteira ou esticar). O modelo Vidro deixa o fundo fosco atrás dos cartões.
 - **Avisa quando sai versão nova** — a versão aparece no rodapé da janela e, havendo uma mais nova, um botão leva direto para o download.
-- **Leve e privado** — programa nativo que fica perto do relógio, não pede administrador e não manda nada seu para lugar nenhum (a única consulta à internet é perguntar ao GitHub se existe uma versão nova).
+- **Leve e privado** — programa nativo que fica perto do relógio, não pede administrador e não manda nada seu para lugar nenhum (as únicas consultas à internet são perguntar ao GitHub se existe uma versão nova e, para música tocando no navegador, buscar a capa pelo nome da música no Deezer e no iTunes, o que dá para desligar).
 - **Em português e inglês.**
+
+<p align="center">
+  <img src="docs/images/music-player.png" width="720" alt="Player de música aberto no celular" />
+</p>
 
 ## Modelos de painel
 

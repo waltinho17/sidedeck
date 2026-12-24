@@ -126,6 +126,13 @@ function updateCycleTimingVisibility() {
   el("overlay-block").style.display = mode === "always" ? "" : "none";
 }
 
+/** With the music switched off its other options have no effect. */
+function updateMusicVisibility() {
+  document.querySelectorAll(".music-option").forEach((block) => {
+    block.hidden = !el("music-enabled").checked;
+  });
+}
+
 /* ---------- Models tab ---------- */
 
 /** Big preview of `previewModel`, with the actions for it. */
@@ -289,6 +296,7 @@ function initSliders() {
     bindSlider("glass-blur", percent),
     bindSlider("osd-scale", percent),
     bindSlider("glass-opacity", percent),
+    bindSlider("music-scale", percent),
     bindSlider("update-interval", (v) => `${v} ms`),
   ];
 }
@@ -854,6 +862,23 @@ function applySettingsToForm(settings) {
   setSegmented("seg-temps-corner", settings.screensaver.temps_corner || "bottom-right");
   el("video-overlay").value = settings.screensaver.overlay_opacity ?? 0.35;
   setSegmented("seg-bg-fit", settings.screensaver.fit || "auto");
+
+  // Música
+  const music = settings.music;
+  el("music-enabled").checked = music.enabled;
+  document.querySelectorAll(".music-model").forEach((box) => {
+    box.checked = music.models.includes(box.dataset.model);
+  });
+  el("music-screensaver").checked = music.on_screensaver;
+  el("music-hide-paused").checked = music.hide_paused;
+  el("music-hd-covers").checked = music.hd_covers;
+  setSegmented("seg-music-style", music.style);
+  setSegmented("seg-music-scroll", music.scroll);
+  setSegmented("seg-music-font", music.font);
+  setSegmented("seg-music-close", music.auto_close_s);
+  el("music-scale").value = music.scale;
+  updateMusicVisibility();
+
   refreshSliderLabels();
   selectClosest("screensaver-interval", settings.screensaver.interval_ms / 1000, INTERVAL_OPTIONS);
   selectClosest("screensaver-duration", settings.screensaver.duration_ms / 1000, DURATION_OPTIONS);
@@ -892,6 +917,18 @@ function readSettingsFromForm() {
       temps_corner: getSegmented("seg-temps-corner", "bottom-right"),
       overlay_opacity: Number(el("video-overlay").value),
       fit: getSegmented("seg-bg-fit", "auto"),
+    },
+    music: {
+      enabled: el("music-enabled").checked,
+      models: [...document.querySelectorAll(".music-model:checked")].map((box) => box.dataset.model),
+      on_screensaver: el("music-screensaver").checked,
+      hide_paused: el("music-hide-paused").checked,
+      hd_covers: el("music-hd-covers").checked,
+      style: getSegmented("seg-music-style", "card"),
+      scroll: getSegmented("seg-music-scroll", "auto"),
+      font: getSegmented("seg-music-font", "inter"),
+      scale: Number(el("music-scale").value) || 1,
+      auto_close_s: Number(getSegmented("seg-music-close", "30")),
     },
   };
 }
@@ -1405,6 +1442,8 @@ window.addEventListener("DOMContentLoaded", () => {
   document
     .querySelectorAll('input[type="color"], input[type="text"], input[type="checkbox"]:not(#autostart)')
     .forEach((input) => input.addEventListener("input", markDirty));
+
+  el("music-enabled").addEventListener("change", updateMusicVisibility);
 
   loadSettings();
   refreshDetectedNames();
