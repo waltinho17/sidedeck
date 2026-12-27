@@ -10,6 +10,9 @@ use crate::paths;
 
 pub const KIOSK_PACKAGE: &str = "com.sidedeck.display";
 pub const KIOSK_ACTIVITY: &str = "com.sidedeck.display/.MainActivity";
+/// `versionCode` of the APK bundled with this program. A test keeps it equal
+/// to the one in android-kiosk/app/build.gradle.kts.
+const KIOSK_VERSION: u32 = 4;
 /// Package name used by test builds before the SideDeck name.
 const LEGACY_PACKAGE: &str = "com.nzxt.kiosk";
 
@@ -19,6 +22,8 @@ pub struct PhoneStatus {
     pub state: String,
     pub model: String,
     pub app_installed: bool,
+    /// The bundled app is newer than the one on the phone.
+    pub app_outdated: bool,
     pub apk_available: bool,
 }
 
@@ -33,6 +38,7 @@ pub fn status() -> PhoneStatus {
         state,
         model: String::new(),
         app_installed: false,
+        app_outdated: false,
         apk_available: paths::kiosk_apk().exists(),
     };
     if status.state != "ready" {
@@ -43,7 +49,19 @@ pub fn status() -> PhoneStatus {
         .map(|m| m.trim().to_string())
         .unwrap_or_default();
     status.app_installed = is_installed(KIOSK_PACKAGE);
+    if status.app_installed {
+        // Unknown (an odd phone, a hiccup in adb): better quiet than nagging.
+        status.app_outdated = adb_output(&["shell", "dumpsys", "package", KIOSK_PACKAGE])
+            .and_then(|dump| version_code(&dump))
+            .is_some_and(|installed| installed < KIOSK_VERSION);
+    }
     status
+}
+
+/// From the line "versionCode=4 minSdk=24 targetSdk=34".
+fn version_code(dump: &str) -> Option<u32> {
+    let rest = dump.split_once("versionCode=")?.1;
+    rest.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
 }
 
 pub fn is_kiosk_installed() -> bool {
@@ -183,4 +201,21 @@ fn missing_apk() -> String {
 
 pub fn open_kiosk() {
     let _ = run_adb(["shell", "am", "start", "-n", KIOSK_ACTIVITY]);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_installed_version() {
+        assert_eq!(version_code("  Packages:\n    versionCode=2 minSdk=24 targetSdk=34\n    versionName=1.1.0"), Some(2));
+        assert_eq!(version_code("Unable to find package"), None);
+    }
+
+    #[test]
+    fn bundled_version_matches_the_android_project() {
+        let gradle = include_str!("../../../android-kiosk/app/build.gradle.kts");
+        assert!(gradle.lines().any(|line| line.trim() == format!("versionCode = {KIOSK_VERSION}")));
+    }
 }

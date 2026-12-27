@@ -1,5 +1,9 @@
 # Alterações / Changelog
 
+## 1.7.1 — 27/12/2026
+
+- **Aviso de atualização do app do celular**: quando o app instalado no celular é mais antigo que o do SideDeck, a janela mostra um aviso com o botão *Atualizar no celular*. Antes, ele ficava desatualizado sem ninguém perceber.
+
 ## 1.7.0 — 27/12/2026
 
 **Novidades**
@@ -46,6 +50,10 @@ Para o brilho agir na luz da tela, atualize o app do celular (aba Geral › Rein
 Versão anterior publicada.
 
 ---
+
+## 1.7.1 (English)
+
+- **Phone app update notice**: when the app on the phone is older than the one that comes with SideDeck, the window shows a notice with an *Update on the phone* button. Before, it stayed out of date without anyone noticing.
 
 ## 1.7.0 (English)
 

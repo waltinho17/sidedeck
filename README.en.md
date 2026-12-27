@@ -37,13 +37,14 @@ Screens that show your PC's temperatures — the LCD on some water coolers, the 
 
 - **Six panel models** — Full, Minimal, AMOLED (pure black), Temperatures, Glass (iOS-style) and Afterburner (MSI-style text lines that mirror your Afterburner OSD). Preview each one before using it, on the PC or right on the phone, and switch with one click.
 - **Make it yours** — over 30 color presets, your own colors or the colors of your RGB lighting (imported from [OpenRGB](https://openrgb.org)), 7 fonts, sizes, spacing, units, clock on or off, and which sensors show up — arranged by dragging them on a copy of the phone screen. Each model keeps its own look.
-- **Run the panel from the phone** — drag two fingers sideways to switch models, or down for the screensaver. Hold one finger to set the brightness or turn the screen off, and tap the CPU or GPU to see the session's lowest and highest temperatures. An optional alert warns you when it gets too hot.
-- **Control your music from the phone** — whatever plays on the PC (Spotify, YouTube Music and others) shows at the bottom of the panel. From browsers, only music sites and YouTube, which gets −10 s and +30 s buttons. Tap it for a full player: cover, pause, skip, seek and volume. No login.
+- **Run the panel from the phone** — switch models, set the brightness, turn the screen off and see temperature peaks with [simple gestures](#gestures-on-the-phone).
+- **Temperature alert** — set one limit for the CPU and another for the GPU in the *General* tab, and the edge of the screen pulses red when it's exceeded, even with the screen off.
+- **Control your music from the phone** — whatever plays on the PC (Spotify, YouTube Music and others) shows at the bottom of the panel. From browsers, only music sites and YouTube, which gets sharp covers and −10 s and +30 s buttons. Tap it for a full player: cover, pause, skip, seek and volume. No login.
 - **One-click phone setup** — plug the phone in and SideDeck installs its display app over the cable. A step-by-step guide is built in.
 - **Set and forget** — starts with Windows, reconnects by itself, and in *Dedicated screen* mode the phone wakes up with the PC and dims when it shuts down. Made for a phone mounted inside the case.
 - **Video or picture backgrounds** — use a video or a photo as the panel background or as a screensaver, with your temperatures on top, and choose how it fits the screen (fill, show whole or stretch). The Glass model frosts the background behind its cards.
-- **Tells you about new versions** — the version is shown at the bottom of the window and, when a newer one exists, a button takes you straight to the download.
-- **Light and private** — native app that lives in the tray, needs no admin rights and sends nothing of yours anywhere (the only internet requests are asking GitHub whether a newer version exists and, for music playing in a browser, looking up the cover by song name on Deezer and iTunes, which you can turn off).
+- **Tells you about new versions** — when a newer one exists, a button at the bottom of the window takes you straight to the download. If the phone app needs an update too, SideDeck says so and updates it over the cable.
+- **Light and private** — native app that lives in the tray, needs no admin rights and sends nothing of yours anywhere (the only internet requests are asking GitHub whether a newer version exists and, for what plays in a browser, looking up the cover: songs by name on Deezer and iTunes, YouTube videos on YouTube itself, which you can turn off).
 - **English and Portuguese.**
 
 <p align="center">
@@ -66,6 +67,21 @@ Screens that show your PC's temperatures — the LCD on some water coolers, the 
 <p align="center">
   <img src="docs/images/settings-models-en.png" width="720" alt="Settings window, Models tab" />
 </p>
+
+## Gestures on the phone
+
+| Gesture | What it does |
+| --- | --- |
+| **Two fingers sideways** | Next or previous model. The further you drag, the more models it skips. |
+| **Hold one finger** | Opens the list of models, the brightness, *Screen off* and *Screensaver*. |
+| **Two fingers down** | Screensaver right away. A tap goes back to the panel. |
+| **Tap the CPU or GPU** | Current, lowest and highest temperature of the session, with the time of the peak. *Reset* starts over. |
+| **Tap a screen that is off** | Lights it up again. |
+| **Tap the music** | Opens the player; swipe down to close it. |
+
+| Models and brightness | Session peaks |
+| :---: | :---: |
+| <img src="docs/images/phone-controls-en.png" alt="List of models, brightness and buttons on the phone" /> | <img src="docs/images/phone-session-en.png" alt="Lowest and highest temperatures of the session on the phone" /> |
 
 ## Requirements
 
@@ -105,6 +121,10 @@ Screens that show your PC's temperatures — the LCD on some water coolers, the 
   <img src="docs/images/settings-general-en.png" width="720" alt="Settings window, General tab" />
 </p>
 
+### Updating
+
+Install the new version over the old one: your settings are kept. If it brings a new app for the phone, SideDeck shows a notice in its window; with the phone on the cable, click **Update on the phone**. The APK is inside the installer, so there's nothing else to download.
+
 ## A phone inside your case
 
 Turn on **Start SideDeck with Windows** and **Dedicated screen** in the *General* tab. From then on:
@@ -122,6 +142,7 @@ The *Tips for a phone mounted inside the PC* section in the app covers the phone
 | Phone not detected | Use a data cable and another USB port, make sure *USB debugging* is on, and tap *Allow* on the phone. |
 | "Install failed" on Xiaomi / Redmi / POCO | Turn on *Install via USB* in Developer options, or use *Trouble installing over the cable?* to copy the APK. |
 | Phone shows "Waiting for the PC" | Check that SideDeck is running (tray icon) and click **Reconnect**. |
+| Brightness only darkens the picture | The phone app is out of date: in the *General* tab, click **Update app**. |
 | CPU temperature shows `--` | Install and run MSI Afterburner. |
 | A video won't upload | Videos can be up to 80 MB and 1920×1080, as .webm (VP9) or .mp4 (H.264); pictures up to 15 MB (.jpg, .png, .webp, .gif). Bigger ones are too heavy for most phones. |
 | Something else | The connection log is at `%APPDATA%\SideDeck\sidedeck.log`. Please attach it when opening an issue. |
@@ -140,7 +161,7 @@ flowchart LR
   end
 ```
 
-SideDeck reads the sensors, serves the panel on `localhost:8080` and uses `adb reverse` so the phone reaches that address through the USB cable. The phone app is a full-screen, always-on web view of the panel. Nothing leaves the two devices.
+SideDeck reads the sensors, serves the panel on `localhost:8080` and uses `adb reverse` so the phone reaches that address through the USB cable. The phone app is a full-screen, always-on web view of the panel. Sensor data never leaves the two devices.
 
 ## Building from source
 

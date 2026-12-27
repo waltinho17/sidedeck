@@ -37,13 +37,14 @@ Telas que mostram as temperaturas do PC — o LCD de alguns water coolers, as te
 
 - **Seis modelos de painel** — Completo, Minimalista, AMOLED (preto puro), Temperaturas, Vidro (estilo iOS) e Afterburner (linhas de texto como o OSD do MSI, espelhando o seu Afterburner). Veja cada um antes de usar, no PC ou direto na tela do celular, e troque com um clique.
 - **Do seu jeito** — mais de 30 paletas prontas, as suas próprias cores ou as cores do seu RGB (importadas do [OpenRGB](https://openrgb.org)), 7 fontes, tamanhos, espaçamento, unidades, relógio ligado ou desligado, e quais sensores aparecem — organizados arrastando numa cópia da tela do celular. Cada modelo guarda o próprio visual.
-- **Comande o painel pelo celular** — arraste dois dedos para o lado para trocar de modelo, ou para baixo para o descanso de tela. Segure um dedo para ajustar o brilho ou apagar a tela, e toque na CPU ou GPU para ver a mínima e a máxima da sessão. Um alerta opcional avisa quando esquentar demais.
-- **Controle a música pelo celular** — a música que toca no PC (Spotify, YouTube Music e outros) aparece no rodapé do painel. No navegador, só sites de música e o YouTube, que ganha botões de −10 s e +30 s. Toque nela para abrir um player completo: capa, pausar, trocar de música, avançar e volume. Sem login.
+- **Comande o painel pelo celular** — troque de modelo, ajuste o brilho, apague a tela e veja os picos de temperatura com [gestos simples](#comandos-no-celular).
+- **Alerta de temperatura** — defina um limite para a CPU e outro para a GPU na aba *Geral*, e a borda da tela pisca em vermelho quando passar dele, mesmo com a tela apagada.
+- **Controle a música pelo celular** — a música que toca no PC (Spotify, YouTube Music e outros) aparece no rodapé do painel. No navegador, só sites de música e o YouTube, que ganha capas em alta e botões de −10 s e +30 s. Toque nela para abrir um player completo: capa, pausar, trocar de música, avançar e volume. Sem login.
 - **Celular pronto em um clique** — conecte o celular e o SideDeck instala o app do painel pelo cabo. O passo a passo está dentro do programa.
 - **Liga e esquece** — inicia com o Windows, reconecta sozinho e, no modo *Tela dedicada*, o celular acende junto com o PC e apaga quando ele desliga. Feito para um celular fixo dentro do gabinete.
 - **Fundos em vídeo ou imagem** — use um vídeo ou uma foto como fundo do painel ou como descanso de tela, com as temperaturas por cima, e escolha como ela se encaixa na tela (preencher, mostrar inteira ou esticar). O modelo Vidro deixa o fundo fosco atrás dos cartões.
-- **Avisa quando sai versão nova** — a versão aparece no rodapé da janela e, havendo uma mais nova, um botão leva direto para o download.
-- **Leve e privado** — programa nativo que fica perto do relógio, não pede administrador e não manda nada seu para lugar nenhum (as únicas consultas à internet são perguntar ao GitHub se existe uma versão nova e, para música tocando no navegador, buscar a capa pelo nome da música no Deezer e no iTunes, o que dá para desligar).
+- **Avisa quando sai versão nova** — havendo uma mais nova, um botão no rodapé da janela leva direto para o download. Se o app do celular também precisar de atualização, o SideDeck avisa e atualiza pelo cabo.
+- **Leve e privado** — programa nativo que fica perto do relógio, não pede administrador e não manda nada seu para lugar nenhum (as únicas consultas à internet são perguntar ao GitHub se existe uma versão nova e, para o que toca no navegador, buscar a capa: músicas pelo nome no Deezer e no iTunes, vídeos do YouTube no próprio YouTube, o que dá para desligar).
 - **Em português e inglês.**
 
 <p align="center">
@@ -66,6 +67,21 @@ Telas que mostram as temperaturas do PC — o LCD de alguns water coolers, as te
 <p align="center">
   <img src="docs/images/settings-models-pt.png" width="720" alt="Janela de configurações, aba Modelos" />
 </p>
+
+## Comandos no celular
+
+| Gesto | O que faz |
+| --- | --- |
+| **Dois dedos para o lado** | Próximo modelo ou o anterior. Quanto mais longe arrastar, mais modelos pula. |
+| **Segurar um dedo** | Abre a lista de modelos, o brilho, *Apagar tela* e *Descanso de tela*. |
+| **Dois dedos para baixo** | Descanso de tela na hora. Um toque volta ao painel. |
+| **Tocar na CPU ou na GPU** | Temperatura atual, mínima e máxima da sessão, com o horário do pico. *Zerar* recomeça. |
+| **Tocar na tela apagada** | Acende de novo. |
+| **Tocar na música** | Abre o player; deslize para baixo para fechar. |
+
+| Modelos e brilho | Picos da sessão |
+| :---: | :---: |
+| <img src="docs/images/phone-controls-pt.png" alt="Lista de modelos, brilho e botões no celular" /> | <img src="docs/images/phone-session-pt.png" alt="Temperaturas mínima e máxima da sessão no celular" /> |
 
 ## Requisitos
 
@@ -105,6 +121,10 @@ Telas que mostram as temperaturas do PC — o LCD de alguns water coolers, as te
   <img src="docs/images/settings-general-pt.png" width="720" alt="Janela de configurações, aba Geral" />
 </p>
 
+### Atualizando
+
+Instale a versão nova por cima: suas configurações são mantidas. Se ela trouxer um app novo para o celular, o SideDeck mostra um aviso na janela; com o celular no cabo, clique em **Atualizar no celular**. O APK vem dentro do instalador, não precisa baixar à parte.
+
 ## Um celular dentro do gabinete
 
 Ligue **Iniciar o SideDeck junto com o Windows** e **Tela dedicada** na aba *Geral*. A partir daí:
@@ -122,6 +142,7 @@ A seção *Dicas para deixar um celular fixo dentro do PC*, no programa, mostra 
 | Celular não aparece | Use um cabo de dados e outra porta USB, confira a *Depuração USB* e toque em *Permitir* no celular. |
 | "Falha ao instalar" em Xiaomi / Redmi / POCO | Ligue *Instalar via USB* nas Opções do desenvolvedor, ou use *Problemas para instalar pelo cabo?* para copiar o APK. |
 | Celular mostra "Aguardando o PC" | Confira se o SideDeck está aberto (ícone perto do relógio) e clique em **Reconectar**. |
+| O brilho só escurece a imagem | O app do celular está desatualizado: na aba *Geral*, clique em **Atualizar app**. |
 | Temperatura da CPU aparece `--` | Instale e deixe aberto o MSI Afterburner. |
 | Vídeo ou imagem não entra na galeria | Vídeos: até 80 MB e 1920×1080, em .webm (VP9) ou .mp4 (H.264); imagens: até 15 MB (.jpg, .png, .webp, .gif). Vídeos maiores pesam demais para a maioria dos celulares. |
 | Outra coisa | O registro da conexão fica em `%APPDATA%\SideDeck\sidedeck.log`. Anexe esse arquivo ao abrir uma issue. |
@@ -140,7 +161,7 @@ flowchart LR
   end
 ```
 
-O SideDeck lê os sensores, serve o painel em `localhost:8080` e usa o `adb reverse` para o celular chegar nesse endereço pelo cabo USB. O app do celular é uma tela cheia, sempre acesa, mostrando esse painel. Nada sai dos dois aparelhos.
+O SideDeck lê os sensores, serve o painel em `localhost:8080` e usa o `adb reverse` para o celular chegar nesse endereço pelo cabo USB. O app do celular é uma tela cheia, sempre acesa, mostrando esse painel. Os dados dos sensores não saem dos dois aparelhos.
 
 ## Compilando o código
 

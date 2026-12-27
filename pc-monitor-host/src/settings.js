@@ -1244,7 +1244,9 @@ async function initAutostart() {
 /* ---------- Phone / app install ---------- */
 
 let installing = false;
-let bannerDismissed = false;
+/** "install" or "update": what "Agora não" was answered to. */
+let bannerDismissed = null;
+let bannerOffer = null;
 // The setup guide opens by itself once when no usable phone is found, so a
 // first-time user sees the steps; closing it afterwards sticks.
 let setupGuideShown = false;
@@ -1290,10 +1292,11 @@ async function refreshPhoneStatus() {
     setDot("app-dot", null);
     installBtn.hidden = true;
   } else if (status.app_installed) {
-    el("app-status-text").textContent = t("app.installed");
-    setDot("app-dot", "ok");
+    const outdated = status.app_outdated && status.apk_available;
+    el("app-status-text").textContent = t(outdated ? "app.outdated" : "app.installed");
+    setDot("app-dot", outdated ? "pending" : "ok");
     installBtn.hidden = !status.apk_available;
-    installBtn.textContent = t("app.reinstall");
+    installBtn.textContent = t(outdated ? "app.update" : "app.reinstall");
   } else {
     el("app-status-text").textContent = t("app.notInstalled");
     setDot("app-dot", "err");
@@ -1301,9 +1304,16 @@ async function refreshPhoneStatus() {
     installBtn.textContent = t("app.install");
   }
 
-  const offerInstall = ready && !status.app_installed && status.apk_available && !bannerDismissed;
-  el("install-banner").hidden = !offerInstall;
-  el("install-banner-model").textContent = offerInstall ? t("banner.model", { model }) : "";
+  bannerOffer = null;
+  if (ready && status.apk_available) {
+    if (!status.app_installed) bannerOffer = "install";
+    else if (status.app_outdated) bannerOffer = "update";
+  }
+  const update = bannerOffer === "update";
+  el("install-banner").hidden = !bannerOffer || bannerOffer === bannerDismissed;
+  el("install-banner-title").textContent = t(update ? "banner.updateTitle" : "banner.title");
+  el("install-banner-model").textContent = t(update ? "banner.updateModel" : "banner.model", { model });
+  el("install-banner-btn").textContent = t(update ? "banner.update" : "banner.install");
 }
 
 async function installApp() {
@@ -1328,7 +1338,7 @@ async function installApp() {
   } finally {
     installing = false;
     buttons.forEach((b) => (b.disabled = false));
-    el("install-banner-btn").textContent = t("banner.install");
+    el("install-banner-btn").textContent = t(bannerOffer === "update" ? "banner.update" : "banner.install");
     // Keep the result on screen for a moment before polling overwrites it.
     setTimeout(refreshPhoneStatus, 5000);
   }
@@ -1490,7 +1500,7 @@ window.addEventListener("DOMContentLoaded", () => {
   el("reveal-apk-btn").addEventListener("click", revealApk);
   el("install-banner-btn").addEventListener("click", installApp);
   el("install-banner-dismiss").addEventListener("click", () => {
-    bannerDismissed = true;
+    bannerDismissed = bannerOffer;
     el("install-banner").hidden = true;
   });
 

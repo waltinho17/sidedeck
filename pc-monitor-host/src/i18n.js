@@ -20,6 +20,12 @@ const STRINGS = {
   "banner.dismiss": ["Agora não", "Not now"],
   "banner.install": ["Instalar no celular", "Install on the phone"],
   "banner.model": ["{model} — instale o app para ver o painel na tela dele.", "{model} — install the app to see the panel on its screen."],
+  "banner.updateTitle": ["Atualização do app do celular disponível", "Phone app update available"],
+  "banner.update": ["Atualizar no celular", "Update on the phone"],
+  "banner.updateModel": [
+    "{model} — esta versão do SideDeck traz um app mais novo. Leva alguns segundos e mantém tudo como está.",
+    "{model} — this SideDeck version comes with a newer app. It takes a few seconds and keeps everything as it is.",
+  ],
   "banner.installing": ["Instalando...", "Installing..."],
 
   "general.sub": ["Conexão com o celular e ritmo de atualização dos dados.", "Phone connection and how often data is refreshed."],
@@ -45,6 +51,8 @@ const STRINGS = {
 
   "app.install": ["Instalar app", "Install app"],
   "app.reinstall": ["Reinstalar / atualizar", "Reinstall / update"],
+  "app.update": ["Atualizar app", "Update app"],
+  "app.outdated": ["App do painel desatualizado", "Panel app out of date"],
   "app.waiting": ["App do painel: aguardando o celular", "Panel app: waiting for the phone"],
   "app.installed": ["App do painel instalado", "Panel app installed"],
   "app.notInstalled": ["App do painel não instalado", "Panel app not installed"],
