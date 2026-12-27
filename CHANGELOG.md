@@ -1,5 +1,10 @@
 # Alterações / Changelog
 
+## 1.7.2 — 27/12/2026
+
+- **Correção no instalador**: atualizar com o SideDeck em uso podia parar com "Não pôde gravar: adb.exe". O instalador agora encerra o programa auxiliar que prendia o arquivo.
+- **Imagens novas dos modelos**, na aba Modelos e na lista do celular: mais legíveis, mostrando cada modelo já personalizado.
+
 ## 1.7.1 — 27/12/2026
 
 - **Aviso de atualização do app do celular**: quando o app instalado no celular é mais antigo que o do SideDeck, a janela mostra um aviso com o botão *Atualizar no celular*. Antes, ele ficava desatualizado sem ninguém perceber.
@@ -50,6 +55,11 @@ Para o brilho agir na luz da tela, atualize o app do celular (aba Geral › Rein
 Versão anterior publicada.
 
 ---
+
+## 1.7.2 (English)
+
+- **Installer fix**: updating while SideDeck was in use could stop with an "Error opening file for writing: adb.exe" message. The installer now closes the helper program that was holding the file.
+- **New model pictures**, in the Models tab and in the phone's list: easier to read, showing each model already customized.
 
 ## 1.7.1 (English)
 

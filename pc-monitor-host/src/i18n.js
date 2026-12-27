@@ -200,8 +200,8 @@ const STRINGS = {
   ],
   "models.useFailed": ["Não deu para trocar o modelo: {error}", "Couldn't switch the model: {error}"],
   "models.footnote": [
-    "As imagens mostram o visual padrão de cada modelo. <b>Ver no celular</b> e <b>Abrir no navegador</b> usam as suas cores e os dados reais do PC. Cada modelo guarda seu próprio layout e cores (abas Layout e Aparência).",
-    "The pictures show each model's default look. <b>Show on the phone</b> and <b>Open in browser</b> use your colors and the PC's real data. Each model keeps its own layout and colors (Layout and Appearance tabs).",
+    "As imagens são exemplos de cada modelo já personalizado. <b>Ver no celular</b> e <b>Abrir no navegador</b> usam as suas cores e os dados reais do PC. Cada modelo guarda seu próprio layout e cores (abas Layout e Aparência).",
+    "The pictures are examples of each model already customized. <b>Show on the phone</b> and <b>Open in browser</b> use your colors and the PC's real data. Each model keeps its own layout and colors (Layout and Appearance tabs).",
   ],
   "model.full": ["Completo", "Full"],
   "model.minimal": ["Minimalista", "Minimal"],

@@ -795,7 +795,7 @@ input[type="color"] {
 .model-stage-screen img {
   display: block;
   width: 100%;
-  aspect-ratio: 1480 / 720;
+  aspect-ratio: 1602 / 720;
   object-fit: cover;
   border-radius: 9px;
   background: #0a0a0a;
@@ -855,7 +855,7 @@ input[type="color"] {
 .model-card img {
   display: block;
   width: 100%;
-  aspect-ratio: 1480 / 720;
+  aspect-ratio: 1602 / 720;
   object-fit: cover;
   border-radius: 6px;
   background: #0a0a0a;

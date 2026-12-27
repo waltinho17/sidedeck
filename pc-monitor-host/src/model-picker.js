@@ -9,6 +9,9 @@
  * window follows and it survives a restart. */
 
 /** Same order as `MODELS` in settings.rs. */
+// Images are cached for an hour: raise this when the previews change.
+const PREVIEW_VERSION = 2;
+
 const MODELS = ["full", "minimal", "amoled", "temps", "glass", "osd"];
 
 const TEXT = {
@@ -166,7 +169,7 @@ export function initModelPicker(next) {
       <div class="picker-row">
         ${MODELS.map(
           (model) => `<button type="button" class="pick" data-model="${model}">
-            <img src="/assets/previews/${model}.png" alt="" draggable="false" decoding="async" />
+            <img src="/assets/previews/${model}.png?v=${PREVIEW_VERSION}" alt="" draggable="false" decoding="async" />
             <span></span>
           </button>`
         ).join("")}

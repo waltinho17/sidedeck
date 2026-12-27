@@ -52,7 +52,7 @@ body { touch-action: none; }
 .pick img {
   display: block;
   width: 100%;
-  aspect-ratio: 37 / 18;
+  aspect-ratio: 1602 / 720;
   object-fit: cover;
   margin-bottom: 0.7em;
   border-radius: 0.7em;
