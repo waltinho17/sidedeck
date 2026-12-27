@@ -160,6 +160,15 @@ const STRINGS = {
     "<b>System updates:</b> turn off Android's automatic updates, which restart the phone and may change settings.",
   ],
 
+  "alerts.title": ["Alerta de temperatura", "Temperature alert"],
+  "alerts.hint": [
+    "A borda da tela pisca em vermelho quando a temperatura passa do limite por alguns segundos, mesmo com a tela apagada. Um toque silencia até ela baixar.",
+    "The edge of the screen pulses red when a temperature stays over its limit for a few seconds, even with the screen off. A tap silences it until it cools down.",
+  ],
+  "alerts.enabled": ["Avisar no celular quando esquentar demais", "Warn on the phone when it gets too hot"],
+  "alerts.cpu": ["Limite da CPU", "CPU limit"],
+  "alerts.gpu": ["Limite da GPU", "GPU limit"],
+
   "update.title": ["Atualização de dados", "Data refresh"],
   "update.hint": ["Com que frequência os sensores são lidos e enviados ao celular.", "How often the sensors are read and sent to the phone."],
 

@@ -1,0 +1,165 @@
+/* Things the phone does by itself: dimming, screen off (screen-control.js),
+   session temperatures and the alert (heat.js). */
+
+/* ---------- Tools under the models ---------- */
+
+.picker-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2vw;
+}
+.tool-brightness {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  flex: 0 1 36vw;
+}
+.picker-tools svg { flex: 0 0 auto; width: 22px; height: 22px; }
+.tool {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 48px;
+  padding: 0 1.3em;
+  border: 0;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font: inherit;
+  font-size: clamp(13px, 4vh, 22px);
+  font-weight: 600;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.tool:active { background: rgba(255, 255, 255, 0.28); }
+@media (orientation: portrait) {
+  .picker-tools { flex-wrap: wrap; }
+  .tool-brightness { flex: 0 0 100%; }
+}
+
+/* ---------- Dimming and screen off ---------- */
+
+.dimmer {
+  position: fixed;
+  inset: 0;
+  z-index: 1890;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+.blackout {
+  position: fixed;
+  inset: 0;
+  z-index: 1900;
+  background: #000;
+  display: none;
+}
+body.screen-off .blackout { display: block; }
+/* Nothing is drawn behind the black. */
+body.screen-off > *:not(.blackout):not(.heat-alert):not(.host-away-screen) { visibility: hidden !important; }
+
+/* The screensaver started by hand also covers a panel that already has the
+   video as its background. */
+body.bg-always.screensaver-active .screensaver { z-index: 999; }
+
+/* ---------- Session temperatures ---------- */
+
+.peaks {
+  position: fixed;
+  inset: 0;
+  z-index: 1450;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-family: "Inter", "Segoe UI", Roboto, sans-serif;
+  /* Everything inside is in em, so one size fits any screen. */
+  font-size: clamp(13px, min(5vh, 2.4vw), 34px);
+}
+.peaks.open { display: flex; }
+.peaks-card {
+  padding: 1.2em 1.6em 1.4em;
+  border-radius: 1.2em;
+  background: #17171c;
+}
+.peaks header { display: flex; align-items: center; gap: 1em; }
+.peaks-title { margin: 0; font-size: 1.1em; font-weight: 650; }
+.peaks-since { color: rgba(255, 255, 255, 0.62); font-size: 0.9em; }
+.peaks-reset {
+  appearance: none;
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 1.3em;
+  border: 0;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font: inherit;
+  font-size: 0.9em;
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+}
+.peaks-reset:active { background: rgba(255, 255, 255, 0.28); }
+.peaks-grid {
+  display: grid;
+  grid-template-columns: auto repeat(3, 6em);
+  align-items: baseline;
+  gap: 0.35em 1em;
+  margin-top: 0.8em;
+  text-align: right;
+}
+.peaks-grid p { grid-column: 1 / -1; margin: 0; text-align: left; }
+.peaks-grid i { font-style: normal; font-size: 0.85em; color: rgba(255, 255, 255, 0.62); }
+.peaks-grid b { text-align: left; font-weight: 650; }
+.peaks-grid span { font-size: 1.8em; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* The columns above are measured in the grid's own size, not the numbers'. */
+.peaks-grid .peak { color: #ff9a4d; }
+.peaks-grid .peak small {
+  display: block;
+  font-size: 0.45em;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* ---------- Alert ---------- */
+
+.heat-alert {
+  appearance: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1950;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+  padding: 3vh 0 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-family: "Inter", "Segoe UI", Roboto, sans-serif;
+  font-size: clamp(14px, min(5.4vh, 2.6vw), 36px);
+  -webkit-tap-highlight-color: transparent;
+}
+/* Only the opacity moves, which costs a weak phone almost nothing. */
+.heat-alert::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 9vh 1.5vh #ff2a2a;
+  animation: heat-pulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes heat-pulse {
+  from { opacity: 0.25; }
+}
+.heat-alert span {
+  position: relative;
+  padding: 0.6em 1.4em 0.7em;
+  border-radius: 1em;
+  background: #c81818;
+}
+.heat-alert b { display: block; font-size: 1.35em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.heat-alert small { font-size: 0.8em; }

@@ -1,5 +1,15 @@
 # Alterações / Changelog
 
+## 1.7.0 — 27/12/2026
+
+**Novidades**
+- **Brilho e tela apagada pelo celular**: segure um dedo na tela para abrir os controles. O brilho fica guardado no aparelho, e com a tela apagada basta um toque para acender.
+- **Mínima e máxima da sessão**: toque na CPU ou na GPU para ver a temperatura atual, a mais baixa e a mais alta, com o horário do pico. O PC guarda os valores mesmo com o celular desconectado; "Zerar" recomeça a contagem.
+- **Alerta de temperatura** (aba Geral, desligado por padrão): a borda da tela pisca em vermelho quando a CPU ou a GPU passa do limite que você definir, mesmo com a tela apagada. Um toque silencia até a temperatura baixar.
+- **Descanso de tela na hora**: arraste dois dedos para baixo ou use o botão nos controles. Um toque volta ao painel.
+
+Para o brilho agir na luz da tela, atualize o app do celular (aba Geral › Reinstalar / atualizar). Com o app antigo, a imagem só é escurecida.
+
 ## 1.6.0 — 27/12/2026
 
 **Novidades**
@@ -36,6 +46,15 @@
 Versão anterior publicada.
 
 ---
+
+## 1.7.0 (English)
+
+- **Brightness and screen off on the phone**: hold one finger on the screen to open the controls. The brightness is remembered on the phone, and one tap lights a screen that is off.
+- **Session lows and highs**: tap the CPU or GPU to see the current, lowest and highest temperature, with the time of the peak. The PC keeps them even with the phone unplugged; "Reset" starts over.
+- **Temperature alert** (General tab, off by default): the edge of the screen pulses red when the CPU or GPU goes over the limit you set, even with the screen off. A tap silences it until it cools down.
+- **Screensaver right now**: drag two fingers down or use the button in the controls. A tap goes back to the panel.
+
+For the brightness to act on the screen's light, update the phone app (General tab › Reinstall / update). With the old app the picture is only darkened.
 
 ## 1.6.0 (English)
 

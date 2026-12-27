@@ -164,6 +164,35 @@
 
           <div class="block">
             <div class="block-head">
+              <h2 data-i18n="alerts.title">Alerta de temperatura</h2>
+              <p class="hint" data-i18n="alerts.hint"></p>
+            </div>
+            <div class="field">
+              <label class="switch">
+                <input type="checkbox" id="alerts-enabled" />
+                <span data-i18n="alerts.enabled">Avisar no celular quando esquentar demais</span>
+              </label>
+            </div>
+            <div id="alert-limits">
+              <div class="field">
+                <label for="alert-cpu" data-i18n="alerts.cpu">Limite da CPU</label>
+                <div class="slider-row">
+                  <input type="range" id="alert-cpu" min="40" max="105" step="1" />
+                  <span id="alert-cpu-value" class="slider-value">90 °C</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="alert-gpu" data-i18n="alerts.gpu">Limite da GPU</label>
+                <div class="slider-row">
+                  <input type="range" id="alert-gpu" min="40" max="105" step="1" />
+                  <span id="alert-gpu-value" class="slider-value">83 °C</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="block">
+            <div class="block-head">
               <h2 data-i18n="update.title">Atualização de dados</h2>
               <p class="hint" data-i18n="update.hint">Com que frequência os sensores são lidos e enviados ao celular.</p>
             </div>

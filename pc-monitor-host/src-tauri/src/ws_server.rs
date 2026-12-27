@@ -12,7 +12,8 @@ use crate::hardware::HardwareMonitor;
 use crate::log::log;
 use crate::media::Media;
 use crate::paths;
-use crate::settings::{AppState, CardsEnabled};
+use crate::session::Session;
+use crate::settings::{now_ms, AppState, CardsEnabled};
 
 /// Maps a request path to the file on disk. Videos come from the user's
 /// gallery folder; everything else from the dashboard's web root.
@@ -26,6 +27,9 @@ fn route(path: &str) -> Option<(PathBuf, &'static str)> {
         "/music.js" => Some((web.join("music.js"), "application/javascript; charset=utf-8")),
         "/model-picker.css" => Some((web.join("model-picker.css"), "text/css; charset=utf-8")),
         "/model-picker.js" => Some((web.join("model-picker.js"), "application/javascript; charset=utf-8")),
+        "/phone.css" => Some((web.join("phone.css"), "text/css; charset=utf-8")),
+        "/screen-control.js" => Some((web.join("screen-control.js"), "application/javascript; charset=utf-8")),
+        "/heat.js" => Some((web.join("heat.js"), "application/javascript; charset=utf-8")),
         "/app-icons.js" => Some((web.join("app-icons.js"), "application/javascript; charset=utf-8")),
         "/fonts.css" => Some((web.join("fonts.css"), "text/css; charset=utf-8")),
         _ if path.starts_with("/assets/") => {
@@ -193,10 +197,18 @@ fn is_panel_origin(head: &str) -> bool {
         .is_some_and(|origin| matches!(origin.trim(), "http://localhost:8080" | "http://127.0.0.1:8080"))
 }
 
-/// The model asked for by a `{"action":"model","value":"temps"}` message.
-fn model_request(text: &str) -> Option<String> {
-    let message: Value = serde_json::from_str(text).ok()?;
-    (message.get("action")?.as_str()? == "model").then(|| message.get("value")?.as_str().map(str::to_string))?
+/// What the phone asks for besides the music (see `media::Command`), as
+/// `{"action":"model","value":"temps"}`.
+#[derive(serde::Deserialize, Debug, PartialEq)]
+#[serde(tag = "action", rename_all = "snake_case")]
+enum Request {
+    Model { value: String },
+    /// Start the lowest and highest temperatures over.
+    ResetSession,
+}
+
+fn panel_request(text: &str) -> Option<Request> {
+    serde_json::from_str(text).ok()
 }
 
 /// `media` is None for pages that only get the hardware samples: they can't
@@ -270,8 +282,9 @@ async fn handle_ws(
                     Some(Err(_)) => break,
                     Some(Ok(Message::Text(text))) => {
                         let Some(media) = &media else { continue };
-                        match model_request(&text) {
-                            Some(model) => {
+                        match panel_request(&text) {
+                            Some(Request::ResetSession) => *state.session.lock().unwrap() = Session::new(now_ms()),
+                            Some(Request::Model { value: model }) => {
                                 if let Err(error) = state.switch_model(&model) {
                                     log!("celular: não deu para trocar para o modelo {model:?}: {error}");
                                 }
@@ -311,8 +324,15 @@ pub async fn run(state: Arc<AppState>) {
         loop {
             let settings = sampler_state.get_settings();
             let sample = monitor.sample();
+            let session = {
+                let mut session = sampler_state.session.lock().unwrap();
+                session.update(sample.cpu_temp, sample.gpu_temp, now_ms());
+                session.clone()
+            };
             if let Ok(mut json) = serde_json::to_value(&sample) {
                 apply_card_filter(&mut json, &settings.cards);
+                // Also for hidden cards: the alert still has to work.
+                json["session"] = serde_json::to_value(&session).unwrap_or_default();
                 if let Ok(text) = serde_json::to_string(&json) {
                     sampler_state.set_latest_sample(text.clone());
                     let _ = tx.send(text);
@@ -333,14 +353,17 @@ pub async fn run(state: Arc<AppState>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_panel_origin, model_request};
+    use super::{is_panel_origin, panel_request, Request};
 
     #[test]
-    fn reads_model_requests() {
-        assert_eq!(model_request(r#"{"action":"model","value":"temps"}"#).as_deref(), Some("temps"));
-        assert_eq!(model_request(r#"{"action":"source","value":"temps"}"#), None);
-        assert_eq!(model_request(r#"{"action":"model"}"#), None);
-        assert_eq!(model_request("nada"), None);
+    fn reads_panel_requests() {
+        let model = Request::Model { value: "temps".into() };
+        assert_eq!(panel_request(r#"{"action":"model","value":"temps"}"#), Some(model));
+        assert_eq!(panel_request(r#"{"action":"reset_session"}"#), Some(Request::ResetSession));
+        // Music commands belong to media.rs.
+        assert_eq!(panel_request(r#"{"action":"source","value":"temps"}"#), None);
+        assert_eq!(panel_request(r#"{"action":"model"}"#), None);
+        assert_eq!(panel_request("nada"), None);
     }
 
     #[test]

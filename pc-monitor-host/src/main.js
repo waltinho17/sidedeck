@@ -1,5 +1,7 @@
 import { initMusic, applyMusicConfig, applyMedia, applyMusicSensors } from "./music.js";
-import { initModelPicker, labelModelPicker } from "./model-picker.js";
+import { initModelPicker, labelModelPicker, closeModelPicker } from "./model-picker.js";
+import { initScreenControl, labelScreenControl, setAlerting } from "./screen-control.js";
+import { initHeat, applyHeatConfig, applySession } from "./heat.js";
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
 const WS_URL = "ws://localhost:8080";
@@ -266,18 +268,16 @@ function gpuName(data) {
   return deviceLabels.gpu.trim() || data.gpu_name;
 }
 
+function formatClock(date) {
+  const hours24 = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  if (displayConfig.clock_format !== "12h") return `${String(hours24).padStart(2, "0")}:${minutes}`;
+  return `${hours24 % 12 === 0 ? 12 : hours24 % 12}:${minutes} ${hours24 >= 12 ? "PM" : "AM"}`;
+}
+
 function updateClock() {
   const now = new Date();
-  const hours24 = now.getHours();
-  const minutes = String(now.getMinutes()).padStart(2, "0");
-
-  if (displayConfig.clock_format === "12h") {
-    const hours = hours24 % 12 === 0 ? 12 : hours24 % 12;
-    const suffix = hours24 >= 12 ? "PM" : "AM";
-    setText("clock", `${hours}:${minutes} ${suffix}`);
-  } else {
-    setText("clock", `${String(hours24).padStart(2, "0")}:${minutes}`);
-  }
+  setText("clock", formatClock(now));
   setText("mp-clock", document.getElementById("clock").textContent);
 }
 
@@ -832,16 +832,14 @@ function applySample(data) {
   applyOsdSample(data);
   applyFps(data.fps);
   applyMusicSensors(data);
+  applySession(data.session);
 }
 
 /** The PC saves the choice and answers with {type:"config"}. */
 function chooseModel(model) {
   if (!sendCommand({ action: "model", value: model })) return;
   // Chosen over the screensaver: get it out of the way to show the result.
-  if (document.body.classList.contains("screensaver-active")) {
-    document.body.classList.remove("screensaver-active");
-    document.getElementById("screensaver").pause();
-  }
+  hideScreensaver();
 }
 
 /** False when there's no live connection to the PC. */
@@ -1216,6 +1214,8 @@ function onMusicBarResize(height) {
 let screensaverIntervalId = null;
 let screensaverTimeoutId = null;
 let lastScreensaverConfigJson = null;
+/** Started on the phone: stays until a tap instead of ending by itself. */
+let screensaverByHand = false;
 
 const IMAGE_FILE = /\.(jpe?g|png|webp|gif)$/i;
 
@@ -1225,7 +1225,32 @@ function isImageFile(name) {
   return IMAGE_FILE.test(name || "");
 }
 
+/** The element in use: the video, or the still image. */
+function playScreensaver() {
+  document.body.classList.add("screensaver-active");
+  const video = document.getElementById("screensaver");
+  if (video.hidden) return;
+  if (!document.body.classList.contains("bg-always")) video.currentTime = 0;
+  video.play().catch(() => {});
+}
+
+function hideScreensaver() {
+  if (!document.body.classList.contains("screensaver-active")) return;
+  clearTimeout(screensaverTimeoutId);
+  screensaverByHand = false;
+  document.body.classList.remove("screensaver-active");
+  // As the background it keeps playing.
+  if (!document.body.classList.contains("bg-always")) document.getElementById("screensaver").pause();
+}
+
+function startScreensaver() {
+  clearTimeout(screensaverTimeoutId);
+  screensaverByHand = true;
+  playScreensaver();
+}
+
 function resetScreensaverState() {
+  screensaverByHand = false;
   document.body.classList.remove("bg-always");
   document.body.classList.remove("screensaver-active");
   if (screensaverIntervalId) {
@@ -1306,18 +1331,9 @@ function applyScreensaver(config) {
   const durationMs = config.duration_ms || DEFAULT_SCREENSAVER_DURATION_MS;
 
   screensaverIntervalId = setInterval(() => {
-    if (!videoAvailable) return;
-
-    document.body.classList.add("screensaver-active");
-    if (!isImage) {
-      media.currentTime = 0;
-      media.play().catch(() => {});
-    }
-
-    screensaverTimeoutId = setTimeout(() => {
-      document.body.classList.remove("screensaver-active");
-      if (!isImage) media.pause();
-    }, durationMs);
+    if (!videoAvailable || screensaverByHand) return;
+    playScreensaver();
+    screensaverTimeoutId = setTimeout(hideScreensaver, durationMs);
   }, intervalMs);
 }
 
@@ -1364,6 +1380,7 @@ function applyLanguage(language) {
   if (away) away.textContent = AWAY_TEXT[language] || AWAY_TEXT["pt-BR"];
   document.documentElement.lang = language === "en" ? "en" : "pt-BR";
   labelModelPicker(language);
+  labelScreenControl(language);
 }
 
 // The host's start id from the first config seen by this page.
@@ -1389,6 +1406,7 @@ async function pollConfig() {
   applyDashboardMode(config.dashboard_mode);
   applyMusicConfig(config.music, dashboardMode, config.language);
   fitPanelToMusicBar();
+  applyHeatConfig(config.alerts, config.language);
   applyCardVisibility(config.cards || {});
   applyScreensaver(config.screensaver || {});
   updateGlassEffects();
@@ -1401,8 +1419,25 @@ window.addEventListener("DOMContentLoaded", async () => {
   initMusic(sendCommand, onMusicBarResize);
   // A browser previewing one model must not switch the phone's.
   if (!PREVIEW_MODEL && !tauriInvoke) {
-    initModelPicker({ current: () => dashboardMode, choose: chooseModel });
+    initModelPicker({ current: () => dashboardMode, choose: chooseModel, swipeDown: startScreensaver });
   }
+  initScreenControl({
+    slot: document.getElementById("picker-tools"),
+    closeStrip: closeModelPicker,
+    startScreensaver,
+  });
+  initHeat({
+    reset: () => sendCommand({ action: "reset_session" }),
+    onAlert: setAlerting,
+    clock: (ms) => formatClock(new Date(ms)),
+  });
+  // A tap ends the screensaver, without also pressing what is under it.
+  document.addEventListener("click", (event) => {
+    if (!document.body.classList.contains("screensaver-active")) return;
+    if (event.target.closest(".music-bar, .mp, .picker, .peaks, .heat-alert, .blackout")) return;
+    event.stopPropagation();
+    hideScreensaver();
+  }, true);
   updateClock();
   setInterval(updateClock, 1000);
   initMiniRingLengths();

@@ -3,6 +3,8 @@
  *    lifting them applies it. A quick flick is just "next" or "previous".
  *  - Holding one finger still: opens the same strip. Drag without lifting to
  *    choose, or lift and tap a model.
+ *  - Two fingers dragged down: the screensaver, right now.
+ * The strip also holds the screen controls (screen-control.js).
  * The PC owns the choice (see `switch_model` in settings.rs), so the settings
  * window follows and it survives a restart. */
 
@@ -24,10 +26,11 @@ const HOLD_MS = 450;
 /** A held finger is never perfectly still. */
 const HOLD_SLACK_PX = 12;
 const DRAG_START_PX = 28;
+const SWIPE_DOWN_PX = 60;
 const AUTO_CLOSE_MS = 8000;
 
 let picker;
-let options = { current: () => "full", choose: () => {} };
+let options = { current: () => "full", choose: () => {}, swipeDown: () => {} };
 let selected = 0;
 let base = 0;
 let closeTimer = null;
@@ -52,17 +55,17 @@ function open() {
     picker.classList.add("open");
   }
   clearTimeout(closeTimer);
-  closeTimer = setTimeout(close, AUTO_CLOSE_MS);
+  closeTimer = setTimeout(closeModelPicker, AUTO_CLOSE_MS);
 }
 
-function close() {
+export function closeModelPicker() {
   clearTimeout(closeTimer);
   picker.classList.remove("open");
 }
 
 function apply(index) {
   if (index !== base) options.choose(MODELS[index]);
-  close();
+  closeModelPicker();
 }
 
 /** Models to move by for a drag of `dx`: one right away, then one more for
@@ -82,15 +85,16 @@ function center(event, fingers) {
 }
 
 function blocked() {
+  const { classList } = document.body;
   // The full player has gestures and sliders of its own.
-  return document.body.classList.contains("host-away") || document.querySelector(".mp.open");
+  return classList.contains("host-away") || classList.contains("screen-off") || document.querySelector(".mp.open, .peaks.open");
 }
 
 function onStart(event) {
   clearTimeout(holdTimer);
   const fingers = event.touches.length;
   if (fingers > 2 || blocked()) {
-    if (touch?.dragging) close();
+    if (touch?.dragging) closeModelPicker();
     touch = null;
     return;
   }
@@ -116,6 +120,12 @@ function onMove(event) {
       if (Math.hypot(dx, dy) > HOLD_SLACK_PX) clearTimeout(holdTimer);
       return;
     }
+    if (dy > SWIPE_DOWN_PX && dy > Math.abs(dx) * 1.5) {
+      touch.done = true;
+      closeModelPicker();
+      options.swipeDown();
+      return;
+    }
     if (Math.abs(dx) < DRAG_START_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     touch.dragging = true;
   }
@@ -134,18 +144,19 @@ function onEnd(event) {
     // Held and lifted in place: the strip stays, waiting for a tap. Dragged
     // back to the start with two fingers: gave up.
     if (touch.steps) apply(selected);
-    else if (touch.fingers === 2) close();
+    else if (touch.fingers === 2) closeModelPicker();
   }
   if (event.touches.length === 0) touch = null;
 }
 
 function onCancel() {
   clearTimeout(holdTimer);
-  if (touch?.dragging) close();
+  if (touch?.dragging) closeModelPicker();
   touch = null;
 }
 
-/** `current()` returns the model on screen; `choose(model)` switches to it. */
+/** `current()` returns the model on screen; `choose(model)` switches to it;
+ *  `swipeDown()` runs on that gesture. */
 export function initModelPicker(next) {
   options = next;
   document.body.insertAdjacentHTML(
@@ -160,6 +171,7 @@ export function initModelPicker(next) {
           </button>`
         ).join("")}
       </div>
+      <div class="picker-tools" id="picker-tools"></div>
     </section>`
   );
   picker = document.getElementById("model-picker");
@@ -167,8 +179,10 @@ export function initModelPicker(next) {
   picker.addEventListener("click", (event) => {
     const card = event.target.closest(".pick");
     if (card) apply(MODELS.indexOf(card.dataset.model));
-    else close();
+    else if (!event.target.closest(".picker-tools")) closeModelPicker();
   });
+  // Using the controls keeps the strip open.
+  ["pointerdown", "input"].forEach((type) => picker.addEventListener(type, () => isOpen() && open()));
   document.addEventListener("touchstart", onStart, { passive: true });
   document.addEventListener("touchmove", onMove, { passive: false });
   document.addEventListener("touchend", onEnd, { passive: false });

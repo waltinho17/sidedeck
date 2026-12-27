@@ -9,6 +9,7 @@ mod log;
 mod media;
 mod paths;
 mod phone;
+mod session;
 mod settings;
 mod song_info;
 mod ws_server;

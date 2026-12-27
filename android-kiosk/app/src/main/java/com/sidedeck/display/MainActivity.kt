@@ -23,13 +23,17 @@ class MainActivity : AppCompatActivity() {
     private val dashboardUrl = "http://localhost:8080/"
     private val reloadDelayMs = 2000L
 
+    /** Chosen on the panel page, 0 to 1. */
+    private var panelBrightness = 1.0f
+    private var hostConnected = true
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         showOverLockScreen()
-        setMaxBrightness()
+        setBrightness(panelBrightness)
         enableImmersiveMode()
 
         webView = WebView(this)
@@ -97,10 +101,6 @@ class MainActivity : AppCompatActivity() {
         ).acquire(3000)
     }
 
-    private fun setMaxBrightness() {
-        setBrightness(1.0f)
-    }
-
     private fun setBrightness(value: Float) {
         val params = window.attributes
         params.screenBrightness = value
@@ -109,19 +109,30 @@ class MainActivity : AppCompatActivity() {
 
     /** Called by the panel page. While the PC is away (off, asleep, cable
      *  out) the screen is dimmed and allowed to turn off by itself; it comes
-     *  back to full when data flows again. */
+     *  back to the chosen brightness when data flows again. */
     inner class HostBridge {
         @JavascriptInterface
         fun setHostConnected(connected: Boolean) {
             runOnUiThread {
+                hostConnected = connected
                 if (connected) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    setBrightness(1.0f)
+                    setBrightness(panelBrightness)
                     wakeScreen()
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    setBrightness(0.05f)
+                    setBrightness(minOf(0.05f, panelBrightness))
                 }
+            }
+        }
+
+        /** The slider on the panel; 0 is "screen off" (the page is black). */
+        @JavascriptInterface
+        fun setBrightness(value: Float) {
+            if (value.isNaN()) return
+            runOnUiThread {
+                panelBrightness = value.coerceIn(0f, 1f)
+                if (hostConnected) this@MainActivity.setBrightness(panelBrightness)
             }
         }
     }

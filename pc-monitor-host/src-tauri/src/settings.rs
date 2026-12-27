@@ -6,6 +6,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use tokio::sync::watch;
 
+use crate::session::Session;
+
 /// Changes every time the host starts. The dashboard reloads itself when it
 /// sees a different value, so a phone that kept the page open picks up new
 /// HTML/CSS/JS after an update instead of running the old code forever.
@@ -14,12 +16,12 @@ pub const MODELS: [&str; 6] = ["full", "minimal", "amoled", "temps", "glass", "o
 
 pub fn server_build() -> u64 {
     static BUILD: OnceLock<u64> = OnceLock::new();
-    *BUILD.get_or_init(|| {
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_millis() as u64)
-            .unwrap_or(0)
-    })
+    *BUILD.get_or_init(now_ms)
+}
+
+/// Unix time in milliseconds, what JavaScript's `Date` takes.
+pub fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -538,6 +540,23 @@ impl Default for MusicConfig {
     }
 }
 
+/// Warns on the phone when a temperature goes over its limit. Off until the
+/// person asks for it: what is too hot depends on the hardware.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(default)]
+pub struct AlertConfig {
+    pub enabled: bool,
+    /// In °C.
+    pub cpu_max: u32,
+    pub gpu_max: u32,
+}
+
+impl Default for AlertConfig {
+    fn default() -> Self {
+        Self { enabled: false, cpu_max: 90, gpu_max: 83 }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Settings {
     pub update_interval_ms: u64,
@@ -549,6 +568,8 @@ pub struct Settings {
     pub labels: DeviceLabels,
     #[serde(default)]
     pub music: MusicConfig,
+    #[serde(default)]
+    pub alerts: AlertConfig,
     /// One of `MODELS`.
     pub dashboard_mode: String,
     /// Phone mounted as a permanent screen: the host wakes it, keeps the
@@ -599,6 +620,7 @@ impl Settings {
             "dedicated_screen": self.dedicated_screen,
             "labels": self.labels,
             "music": self.music,
+            "alerts": self.alerts,
             "language": crate::i18n::effective(&self.language),
             "theme": model.theme,
             "display": model.display,
@@ -615,6 +637,7 @@ impl Default for Settings {
             models: ModelConfigs::default(),
             labels: DeviceLabels::default(),
             music: MusicConfig::default(),
+            alerts: AlertConfig::default(),
             dashboard_mode: "full".into(),
             dedicated_screen: false,
             language: default_language(),
@@ -713,6 +736,8 @@ pub struct AppState {
     phone_preview: Mutex<Option<(String, Instant)>>,
     /// Ticks whenever what the panel should show changes.
     changes: watch::Sender<()>,
+    /// Temperature extremes shown on the phone.
+    pub session: Mutex<Session>,
 }
 
 impl AppState {
@@ -725,6 +750,7 @@ impl AppState {
             latest_sample: Mutex::new(String::new()),
             phone_preview: Mutex::new(None),
             changes: watch::channel(()).0,
+            session: Mutex::new(Session::new(now_ms())),
         }
     }
 

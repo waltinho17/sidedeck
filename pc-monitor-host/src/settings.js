@@ -126,6 +126,10 @@ function updateCycleTimingVisibility() {
   el("overlay-block").style.display = mode === "always" ? "" : "none";
 }
 
+function updateAlertVisibility() {
+  el("alert-limits").hidden = !el("alerts-enabled").checked;
+}
+
 /** With the music switched off its other options have no effect. */
 function updateMusicVisibility() {
   document.querySelectorAll(".music-option").forEach((block) => {
@@ -297,6 +301,8 @@ function initSliders() {
     bindSlider("osd-scale", percent),
     bindSlider("glass-opacity", percent),
     bindSlider("music-scale", percent),
+    bindSlider("alert-cpu", (v) => `${v} °C`),
+    bindSlider("alert-gpu", (v) => `${v} °C`),
     bindSlider("update-interval", (v) => `${v} ms`),
   ];
 }
@@ -863,6 +869,12 @@ function applySettingsToForm(settings) {
   el("video-overlay").value = settings.screensaver.overlay_opacity ?? 0.35;
   setSegmented("seg-bg-fit", settings.screensaver.fit || "auto");
 
+  // Alerta
+  el("alerts-enabled").checked = settings.alerts.enabled;
+  el("alert-cpu").value = settings.alerts.cpu_max;
+  el("alert-gpu").value = settings.alerts.gpu_max;
+  updateAlertVisibility();
+
   // Música
   const music = settings.music;
   el("music-enabled").checked = music.enabled;
@@ -917,6 +929,11 @@ function readSettingsFromForm() {
       temps_corner: getSegmented("seg-temps-corner", "bottom-right"),
       overlay_opacity: Number(el("video-overlay").value),
       fit: getSegmented("seg-bg-fit", "auto"),
+    },
+    alerts: {
+      enabled: el("alerts-enabled").checked,
+      cpu_max: Number(el("alert-cpu").value),
+      gpu_max: Number(el("alert-gpu").value),
     },
     music: {
       enabled: el("music-enabled").checked,
@@ -1457,6 +1474,7 @@ window.addEventListener("DOMContentLoaded", () => {
     .forEach((input) => input.addEventListener("input", markDirty));
 
   el("music-enabled").addEventListener("change", updateMusicVisibility);
+  el("alerts-enabled").addEventListener("change", updateAlertVisibility);
 
   followPhoneModel();
   loadSettings();

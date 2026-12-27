@@ -37,6 +37,7 @@ Screens that show your PC's temperatures — the LCD on some water coolers, the 
 
 - **Six panel models** — Full, Minimal, AMOLED (pure black), Temperatures, Glass (iOS-style) and Afterburner (MSI-style text lines that mirror your Afterburner OSD). Preview each one before using it, on the PC or right on the phone, and switch with one click.
 - **Make it yours** — over 30 color presets, your own colors or the colors of your RGB lighting (imported from [OpenRGB](https://openrgb.org)), 7 fonts, sizes, spacing, units, clock on or off, and which sensors show up — arranged by dragging them on a copy of the phone screen. Each model keeps its own look.
+- **Run the panel from the phone** — drag two fingers sideways to switch models, or down for the screensaver. Hold one finger to set the brightness or turn the screen off, and tap the CPU or GPU to see the session's lowest and highest temperatures. An optional alert warns you when it gets too hot.
 - **Control your music from the phone** — whatever plays on the PC (Spotify, YouTube Music and others) shows at the bottom of the panel. From browsers, only music sites and YouTube, which gets −10 s and +30 s buttons. Tap it for a full player: cover, pause, skip, seek and volume. No login.
 - **One-click phone setup** — plug the phone in and SideDeck installs its display app over the cable. A step-by-step guide is built in.
 - **Set and forget** — starts with Windows, reconnects by itself, and in *Dedicated screen* mode the phone wakes up with the PC and dims when it shuts down. Made for a phone mounted inside the case.
