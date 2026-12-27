@@ -1388,6 +1388,19 @@ function initLanguagePicker() {
   });
 }
 
+/* ---------- Model switched on the phone ---------- */
+
+/** Keeps the form on the model in use; otherwise the next "Salvar" would
+ *  quietly undo the choice made on the phone. */
+function followPhoneModel() {
+  window.__TAURI__?.event?.listen("model-changed", ({ payload }) => {
+    if (!currentSettings || payload === activeModel) return;
+    previewModel = payload;
+    switchModel(payload);
+    currentSettings.dashboard_mode = payload;
+  });
+}
+
 /* ---------- Load / save ---------- */
 
 async function loadSettings() {
@@ -1445,6 +1458,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
   el("music-enabled").addEventListener("change", updateMusicVisibility);
 
+  followPhoneModel();
   loadSettings();
   refreshDetectedNames();
   setTimeout(refreshDetectedNames, 2000);

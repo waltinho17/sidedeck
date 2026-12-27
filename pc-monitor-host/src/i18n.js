@@ -176,7 +176,7 @@ const STRINGS = {
   ],
   "models.tryPhoneFailed": ["Não deu para mostrar no celular: {error}", "Couldn't show it on the phone: {error}"],
   "models.live": ["Abrir no navegador", "Open in browser"],
-  "models.tip": ["Dica: clique duas vezes num modelo para usar direto.", "Tip: double-click a model to use it right away."],
+  "models.tip": ["Dica: clique duas vezes num modelo para usar direto. No celular, arraste dois dedos para o lado ou segure um dedo na tela para trocar.", "Tip: double-click a model to use it right away. On the phone, drag two fingers sideways or hold one finger on the screen to switch."],
   "models.applied": [
     "Pronto! O celular já está mostrando o modelo {model}.",
     "Done! The phone is now showing the {model} model.",
@@ -556,8 +556,8 @@ const STRINGS = {
   ],
   "music.hdCovers": ["Buscar capas em alta qualidade", "Look up high quality covers"],
   "music.hdCoversHint": [
-    "O navegador só entrega uma miniatura da capa. Com isto ligado, o nome da música e do artista é enviado ao Deezer e à Apple (iTunes) para achar a capa oficial. Só vale para sites de música no navegador; vídeos do YouTube nunca são enviados.",
-    "Browsers only hand over a tiny cover. With this on, the song title and artist are sent to Deezer and Apple (iTunes) to find the official one. Only for music sites in a browser; YouTube videos are never sent.",
+    "O navegador só entrega uma miniatura da capa. Com isto ligado, o nome da música e do artista é enviado ao Deezer e à Apple (iTunes) para achar a capa oficial. Só vale para sites de música no navegador. A capa de vídeos do YouTube vem do próprio YouTube, pelo endereço da aba aberta; nenhum outro serviço fica sabendo.",
+    "Browsers only hand over a tiny cover. With this on, the song title and artist are sent to Deezer and Apple (iTunes) to find the official one. Only for music sites in a browser. Covers of YouTube videos come from YouTube itself, by the address of the open tab; no other service is told.",
   ],
   "music.autoClose": ["Voltar sozinho para o painel", "Go back to the panel by itself"],
   "music.autoCloseHint": [

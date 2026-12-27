@@ -17,7 +17,7 @@ use std::os::windows::process::CommandExt;
 use std::sync::Arc;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Manager, Wry};
+use tauri::{AppHandle, Emitter, Manager, Wry};
 
 use settings::{AppState, Settings, MODELS};
 
@@ -55,12 +55,7 @@ fn set_language(app: AppHandle, state: tauri::State<Arc<AppState>>, language: St
 /// without saving whatever else is being edited in the form.
 #[tauri::command]
 fn set_dashboard_mode(state: tauri::State<Arc<AppState>>, model: String) -> Result<(), String> {
-    if !MODELS.contains(&model.as_str()) {
-        return Err(i18n::tr("modelo inválido", "invalid model").into());
-    }
-    let mut settings = state.get_settings();
-    settings.dashboard_mode = model;
-    state.set_settings(settings).map_err(|e| e.to_string())
+    state.switch_model(&model)
 }
 
 /// Concrete language for the "auto" setting ("pt-BR" or "en").
@@ -428,6 +423,21 @@ pub fn run() {
 
             let state = app.state::<Arc<AppState>>().inner().clone();
             adb_bridge::start_bridge_loop(state.clone());
+
+            // The phone can switch models too: keep the settings window's
+            // form on the one in use.
+            let (handle, watched) = (app.handle().clone(), state.clone());
+            tauri::async_runtime::spawn(async move {
+                let mut changes = watched.subscribe();
+                let mut last = watched.get_settings().dashboard_mode;
+                while changes.changed().await.is_ok() {
+                    let mode = watched.get_settings().dashboard_mode;
+                    if mode != last {
+                        let _ = handle.emit("model-changed", &mode);
+                        last = mode;
+                    }
+                }
+            });
             std::thread::spawn(move || {
                 let rt = tokio::runtime::Runtime::new().expect("failed to create tokio runtime");
                 rt.block_on(ws_server::run(state));

@@ -1,5 +1,12 @@
 # Alterações / Changelog
 
+## 1.6.0 — 27/12/2026
+
+**Novidades**
+- **Troque de modelo direto no celular**: arraste dois dedos para o lado (um movimento curto vai para o próximo ou o anterior; mais longo, pula vários) ou segure um dedo na tela para abrir a lista e tocar no modelo. Cada um aparece com as cores e o layout que você configurou, e a janela do PC acompanha a escolha.
+- **Capas do YouTube em alta**: a miniatura de vídeos do YouTube agora vem do próprio YouTube, em até 1280×720, quando o vídeo está na aba aberta do navegador.
+- Mudanças feitas no PC aparecem no celular na hora, sem esperar alguns segundos.
+
 ## 1.5.0 — 24/12/2026
 
 **Novidades**
@@ -29,6 +36,12 @@
 Versão anterior publicada.
 
 ---
+
+## 1.6.0 (English)
+
+- **Switch models on the phone itself**: drag two fingers sideways (a short move goes to the next or previous one, a longer one skips several), or hold one finger on the screen to open the list and tap a model. Each shows the colors and layout you set up, and the PC window follows the choice.
+- **Sharp YouTube covers**: the picture of YouTube videos now comes from YouTube itself, up to 1280×720, when the video is in the browser's open tab.
+- Changes made on the PC show up on the phone right away instead of after a few seconds.
 
 ## 1.5.0 (English)
 

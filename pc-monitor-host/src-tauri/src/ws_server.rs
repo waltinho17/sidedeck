@@ -9,6 +9,7 @@ use tokio::sync::watch;
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::hardware::HardwareMonitor;
+use crate::log::log;
 use crate::media::Media;
 use crate::paths;
 use crate::settings::{AppState, CardsEnabled};
@@ -23,6 +24,8 @@ fn route(path: &str) -> Option<(PathBuf, &'static str)> {
         "/main.js" => Some((web.join("main.js"), "application/javascript; charset=utf-8")),
         "/music.css" => Some((web.join("music.css"), "text/css; charset=utf-8")),
         "/music.js" => Some((web.join("music.js"), "application/javascript; charset=utf-8")),
+        "/model-picker.css" => Some((web.join("model-picker.css"), "text/css; charset=utf-8")),
+        "/model-picker.js" => Some((web.join("model-picker.js"), "application/javascript; charset=utf-8")),
         "/app-icons.js" => Some((web.join("app-icons.js"), "application/javascript; charset=utf-8")),
         "/fonts.css" => Some((web.join("fonts.css"), "text/css; charset=utf-8")),
         _ if path.starts_with("/assets/") => {
@@ -190,8 +193,20 @@ fn is_panel_origin(head: &str) -> bool {
         .is_some_and(|origin| matches!(origin.trim(), "http://localhost:8080" | "http://127.0.0.1:8080"))
 }
 
-/// `media` is None for pages that only get the hardware samples.
-async fn handle_ws(stream: TcpStream, mut rx: watch::Receiver<String>, media: Option<Arc<Media>>) {
+/// The model asked for by a `{"action":"model","value":"temps"}` message.
+fn model_request(text: &str) -> Option<String> {
+    let message: Value = serde_json::from_str(text).ok()?;
+    (message.get("action")?.as_str()? == "model").then(|| message.get("value")?.as_str().map(str::to_string))?
+}
+
+/// `media` is None for pages that only get the hardware samples: they can't
+/// control anything either.
+async fn handle_ws(
+    stream: TcpStream,
+    mut rx: watch::Receiver<String>,
+    state: Arc<AppState>,
+    media: Option<Arc<Media>>,
+) {
     let ws_stream = match tokio_tungstenite::accept_async(stream).await {
         Ok(ws) => ws,
         Err(_) => return,
@@ -199,6 +214,7 @@ async fn handle_ws(stream: TcpStream, mut rx: watch::Receiver<String>, media: Op
 
     let (mut writer, mut reader) = ws_stream.split();
     let _panel = media.as_ref().map(|m| m.panel_connected());
+    let mut changes = state.subscribe();
     let mut media_rx = media.as_ref().map(|m| m.updates.clone());
 
     {
@@ -231,6 +247,11 @@ async fn handle_ws(stream: TcpStream, mut rx: watch::Receiver<String>, media: Op
                     }
                 }
             }
+            changed = changes.changed() => {
+                if changed.is_err() || writer.send(Message::Text(r#"{"type":"config"}"#.into())).await.is_err() {
+                    break;
+                }
+            }
             changed = rx.changed() => {
                 if changed.is_err() {
                     break;
@@ -248,8 +269,14 @@ async fn handle_ws(stream: TcpStream, mut rx: watch::Receiver<String>, media: Op
                     Some(Ok(Message::Close(_))) | None => break,
                     Some(Err(_)) => break,
                     Some(Ok(Message::Text(text))) => {
-                        if let Some(media) = &media {
-                            media.handle_message(&text);
+                        let Some(media) = &media else { continue };
+                        match model_request(&text) {
+                            Some(model) => {
+                                if let Err(error) = state.switch_model(&model) {
+                                    log!("celular: não deu para trocar para o modelo {model:?}: {error}");
+                                }
+                            }
+                            None => media.handle_message(&text),
                         }
                     }
                     _ => {}
@@ -268,7 +295,7 @@ async fn handle_connection(stream: TcpStream, rx: watch::Receiver<String>, state
     let head = String::from_utf8_lossy(&peek_buf[..n]).to_lowercase();
 
     if head.contains("upgrade: websocket") {
-        handle_ws(stream, rx, is_panel_origin(&head).then_some(media)).await;
+        handle_ws(stream, rx, state, is_panel_origin(&head).then_some(media)).await;
     } else {
         handle_http(stream, state, media).await;
     }
@@ -306,7 +333,15 @@ pub async fn run(state: Arc<AppState>) {
 
 #[cfg(test)]
 mod tests {
-    use super::is_panel_origin;
+    use super::{is_panel_origin, model_request};
+
+    #[test]
+    fn reads_model_requests() {
+        assert_eq!(model_request(r#"{"action":"model","value":"temps"}"#).as_deref(), Some("temps"));
+        assert_eq!(model_request(r#"{"action":"source","value":"temps"}"#), None);
+        assert_eq!(model_request(r#"{"action":"model"}"#), None);
+        assert_eq!(model_request("nada"), None);
+    }
 
     #[test]
     fn only_the_panel_page_is_trusted() {

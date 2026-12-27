@@ -1,0 +1,78 @@
+/* Strip to switch models from the phone (model-picker.js). */
+
+/* The page never scrolls or zooms: without this Android may take a drag over
+   and cancel it halfway. */
+body { touch-action: none; }
+
+.picker {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4vh;
+  padding: 0 2.5vw;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.92);
+  font-family: "Inter", "Segoe UI", Roboto, sans-serif;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s ease, visibility 0s 0.15s;
+}
+.picker.open {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.15s ease;
+}
+.picker-title {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(14px, 5vh, 32px);
+  font-weight: 600;
+}
+.picker-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.4vw;
+}
+.pick {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.7);
+  font: inherit;
+  font-size: clamp(11px, min(3.8vh, 1.7vw), 22px);
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease;
+}
+.pick img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 37 / 18;
+  object-fit: cover;
+  margin-bottom: 0.7em;
+  border-radius: 0.7em;
+  background: #111;
+  outline: 2px solid rgba(255, 255, 255, 0.16);
+}
+.pick span {
+  display: block;
+  padding: 0.25em 0.2em;
+  border-radius: 99px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pick.selected { color: #fff; transform: scale(1.08); }
+.pick.selected img { outline: 3px solid #ff7a1a; }
+/* The one in use, while another is being chosen. */
+.pick[aria-pressed="true"] span { background: rgba(255, 255, 255, 0.16); }
+
+@media (orientation: portrait) {
+  .picker-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3vw; }
+  .pick { font-size: 14px; }
+}

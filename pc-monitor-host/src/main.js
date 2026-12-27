@@ -1,4 +1,5 @@
 import { initMusic, applyMusicConfig, applyMedia, applyMusicSensors } from "./music.js";
+import { initModelPicker, labelModelPicker } from "./model-picker.js";
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
 const WS_URL = "ws://localhost:8080";
@@ -833,6 +834,16 @@ function applySample(data) {
   applyMusicSensors(data);
 }
 
+/** The PC saves the choice and answers with {type:"config"}. */
+function chooseModel(model) {
+  if (!sendCommand({ action: "model", value: model })) return;
+  // Chosen over the screensaver: get it out of the way to show the result.
+  if (document.body.classList.contains("screensaver-active")) {
+    document.body.classList.remove("screensaver-active");
+    document.getElementById("screensaver").pause();
+  }
+}
+
 /** False when there's no live connection to the PC. */
 function sendCommand(command) {
   if (!socket || socket.readyState !== WebSocket.OPEN) return false;
@@ -878,6 +889,8 @@ function connectWebSocket() {
     try {
       const data = JSON.parse(event.data);
       if (data.type === "media") applyMedia(data.media);
+      // Something was changed on the PC (or by this phone): show it now.
+      else if (data.type === "config") pollConfig();
       else applySample(data);
     } catch (err) {
       console.error("Invalid payload from host", err);
@@ -1350,6 +1363,7 @@ function applyLanguage(language) {
   const away = document.querySelector(".host-away-text");
   if (away) away.textContent = AWAY_TEXT[language] || AWAY_TEXT["pt-BR"];
   document.documentElement.lang = language === "en" ? "en" : "pt-BR";
+  labelModelPicker(language);
 }
 
 // The host's start id from the first config seen by this page.
@@ -1385,6 +1399,10 @@ window.addEventListener("resize", fitPanelToMusicBar);
 
 window.addEventListener("DOMContentLoaded", async () => {
   initMusic(sendCommand, onMusicBarResize);
+  // A browser previewing one model must not switch the phone's.
+  if (!PREVIEW_MODEL && !tauriInvoke) {
+    initModelPicker({ current: () => dashboardMode, choose: chooseModel });
+  }
   updateClock();
   setInterval(updateClock, 1000);
   initMiniRingLengths();

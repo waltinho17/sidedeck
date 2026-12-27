@@ -5,6 +5,8 @@
 //! - The site comes from the names of the open tabs, read on this PC only.
 //! - The cover is looked up by title and artist in the public Deezer and
 //!   iTunes catalogs, only if the user leaves that option on.
+//! - A YouTube video's own picture comes from YouTube, by the video's id in
+//!   the address bar. No other service is told what is being watched.
 //!
 //! Both can take a second, so they run on a thread of their own.
 
@@ -21,7 +23,8 @@ use windows::Win32::Foundation::HWND;
 use windows::Win32::Globalization::{NormalizationD, NormalizeString};
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
 use windows::Win32::UI::Accessibility::{
-    CUIAutomation, IUIAutomation, UIA_DocumentControlTypeId, UIA_TabItemControlTypeId,
+    CUIAutomation, IUIAutomation, IUIAutomationElement, IUIAutomationValuePattern, UIA_DocumentControlTypeId,
+    UIA_EditControlTypeId, UIA_TabItemControlTypeId, UIA_ValuePatternId, UIA_CONTROLTYPE_ID,
 };
 use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowTextW, IsWindowVisible};
 
@@ -102,8 +105,11 @@ struct Pending {
 
 impl Pending {
     fn due(&self) -> Option<Instant> {
-        if self.job.site.is_some() {
-            return Some(self.since);
+        match self.job.site {
+            // The address bar is read while the tab shows the video's title.
+            Some(YOUTUBE) => return SITE_READS_MS.get(self.reads).map(|ms| self.since + Duration::from_millis(*ms)),
+            Some(_) => return Some(self.since),
+            None => {}
         }
         read_at(self.reads).map(|after| self.since + after)
     }
@@ -137,19 +143,31 @@ fn run(jobs: Receiver<Job>, answers: Sender<(Job, Answer)>) {
             pending[index].job.site = Some(site);
             let _ = answers.send((pending[index].job.clone(), Answer::Site(site)));
         }
-        let job = pending.swap_remove(index).job;
-        // Videos keep their own picture, and what someone watches on YouTube
-        // is nobody else's business.
-        if !job.cover || job.site == Some(YOUTUBE) {
+        let job = pending[index].job.clone();
+        let key = format!("{}\n{}", job.title, job.artist);
+        let mut video = None;
+        if job.cover && job.site == Some(YOUTUBE) && !covers.iter().any(|(k, _)| *k == key) {
+            video = find_video(&job.title, &job.artist);
+            if video.is_none() {
+                // The tab may not show the new video yet, or is in the background.
+                pending[index].reads += 1;
+                continue;
+            }
+        }
+        pending.swap_remove(index);
+        if !job.cover {
             continue;
         }
-        let key = format!("{}\n{}", job.title, job.artist);
         if !covers.iter().any(|(k, _)| *k == key) {
             if covers.len() == CACHED_COVERS {
                 covers.pop_front();
             }
             // A failed request (offline) isn't remembered as "no cover".
-            if let Ok(found) = find_cover(&job.title, &job.artist) {
+            let found = match &video {
+                Some(id) => video_cover(id),
+                None => find_cover(&job.title, &job.artist),
+            };
+            if let Ok(found) = found {
                 covers.push_back((key.clone(), found));
             }
         }
@@ -180,7 +198,8 @@ fn site_of_tab(tab: &str, title: &str, artist: &str) -> Option<&'static str> {
     by.trim_start().starts_with(&artist).then_some("Spotify")
 }
 
-fn find_site(title: &str, artist: &str) -> Option<&'static str> {
+/// The visible windows of browsers (and of other programs built like them).
+fn browser_windows() -> Vec<HWND> {
     let mut windows: Vec<HWND> = Vec::new();
     for class in [w!("Chrome_WidgetWin_1"), w!("MozillaWindowClass")] {
         let mut previous = HWND::default();
@@ -194,16 +213,24 @@ fn find_site(title: &str, artist: &str) -> Option<&'static str> {
             previous = window;
         }
     }
-    // A window is named after its active tab, which is free to read. The
-    // other tabs need UI Automation.
-    let named = windows.iter().find_map(|window| {
-        let mut text = [0u16; 512];
-        let length = unsafe { GetWindowTextW(*window, &mut text) } as usize;
-        // Other Chromium-based programs use the same window class.
-        let name = String::from_utf16_lossy(&text[..length]);
-        let browser = BROWSERS.iter().any(|b| name.contains(b));
-        browser.then(|| site_of_tab(&name, title, artist)).flatten()
-    });
+    windows
+}
+
+/// The site playing the song, if it's in the active tab of `window`, which
+/// the window is named after.
+fn site_of_window(window: HWND, title: &str, artist: &str) -> Option<&'static str> {
+    let mut text = [0u16; 512];
+    let length = unsafe { GetWindowTextW(window, &mut text) } as usize;
+    // Other Chromium-based programs use the same window class.
+    let name = String::from_utf16_lossy(&text[..length]);
+    let browser = BROWSERS.iter().any(|b| name.contains(b));
+    browser.then(|| site_of_tab(&name, title, artist)).flatten()
+}
+
+fn find_site(title: &str, artist: &str) -> Option<&'static str> {
+    let windows = browser_windows();
+    // The active tabs are free to read. The others need UI Automation.
+    let named = windows.iter().find_map(|window| site_of_window(*window, title, artist));
     named.or_else(|| {
         let automation: IUIAutomation = unsafe { CoCreateInstance(&CUIAutomation, None, CLSCTX_ALL) }.ok()?;
         windows.iter().find_map(|window| {
@@ -217,6 +244,22 @@ fn find_site(title: &str, artist: &str) -> Option<&'static str> {
 /// that's slow, and would make the browser turn on accessibility for it.
 fn tab_names(automation: &IUIAutomation, window: HWND) -> windows::core::Result<Vec<String>> {
     let mut names = Vec::new();
+    walk_browser(automation, window, |kind, element| {
+        if kind == UIA_TabItemControlTypeId {
+            names.push(unsafe { element.CurrentName() }?.to_string());
+        }
+        Ok(false)
+    })?;
+    Ok(names)
+}
+
+/// Visits the browser's own controls, outside the page, until `visit` returns
+/// true.
+fn walk_browser(
+    automation: &IUIAutomation,
+    window: HWND,
+    mut visit: impl FnMut(UIA_CONTROLTYPE_ID, &IUIAutomationElement) -> windows::core::Result<bool>,
+) -> windows::core::Result<()> {
     unsafe {
         let walker = automation.ControlViewWalker()?;
         let mut queue = VecDeque::from([automation.ElementFromHandle(window)?]);
@@ -226,19 +269,66 @@ fn tab_names(automation: &IUIAutomation, window: HWND) -> windows::core::Result<
             while let Ok(element) = child {
                 visited += 1;
                 if visited > 600 {
-                    return Ok(names);
+                    return Ok(());
                 }
                 let kind = element.CurrentControlType()?;
-                if kind == UIA_TabItemControlTypeId {
-                    names.push(element.CurrentName()?.to_string());
-                } else if kind != UIA_DocumentControlTypeId {
+                if visit(kind, &element)? {
+                    return Ok(());
+                }
+                if kind != UIA_TabItemControlTypeId && kind != UIA_DocumentControlTypeId {
                     queue.push_back(element.clone());
                 }
                 child = walker.GetNextSiblingElement(&element);
             }
         }
     }
-    Ok(names)
+    Ok(())
+}
+
+/* ---------- YouTube video ---------- */
+
+/// Id of the video in a YouTube address, as the address bar shows it (often
+/// without "https://www.").
+fn video_id(address: &str) -> Option<String> {
+    let address = address.trim();
+    let address = address.strip_prefix("https://").unwrap_or(address);
+    let path = address.strip_prefix("www.").unwrap_or(address).strip_prefix("youtube.com/")?;
+    let id = match path.strip_prefix("shorts/") {
+        Some(rest) => rest.split(['?', '&', '/', '#']).next()?,
+        None => path.strip_prefix("watch?")?.split(['&', '#']).find_map(|pair| pair.strip_prefix("v="))?,
+    };
+    let valid = id.len() == 11 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    valid.then(|| id.to_string())
+}
+
+/// The video playing, when it's in the active tab of some window: the only
+/// address a browser shows.
+fn find_video(title: &str, artist: &str) -> Option<String> {
+    let window = browser_windows().into_iter().find(|w| site_of_window(*w, title, artist) == Some(YOUTUBE))?;
+    let automation: IUIAutomation = unsafe { CoCreateInstance(&CUIAutomation, None, CLSCTX_ALL) }.ok()?;
+    let mut id = None;
+    let _ = walk_browser(&automation, window, |kind, element| {
+        if kind == UIA_EditControlTypeId {
+            let value: windows::core::Result<IUIAutomationValuePattern> =
+                unsafe { element.GetCurrentPatternAs(UIA_ValuePatternId) };
+            id = value.and_then(|v| unsafe { v.CurrentValue() }).ok().and_then(|text| video_id(&text.to_string()));
+        }
+        Ok(id.is_some())
+    });
+    id
+}
+
+/// The sharpest picture YouTube has of the video; not all have every size.
+fn video_cover(id: &str) -> windows::core::Result<Option<Vec<u8>>> {
+    let client = HttpClient::new()?;
+    let mut result = Ok(None);
+    for size in ["maxresdefault", "hq720", "mqdefault"] {
+        result = get(&client, &format!("https://i.ytimg.com/vi/{id}/{size}.jpg")).map(Some);
+        if result.is_ok() {
+            break;
+        }
+    }
+    result
 }
 
 /* ---------- Cover ---------- */
@@ -402,6 +492,17 @@ mod tests {
         assert_eq!(site_of_tab("Como usar o Instagram - YouTube", "Instagram", ""), None);
         assert_eq!(site_of_tab("Fulana - WhatsApp - Google Chrome", "Fulana", "WhatsApp"), None);
         assert_eq!(site_of_tab("Live - Twitch", "Live", "Fulana"), None);
+    }
+
+    #[test]
+    fn finds_the_video_in_the_address() {
+        let id = Some("2aZN2DvMeHE".to_string());
+        assert_eq!(video_id("youtube.com/watch?v=2aZN2DvMeHE"), id);
+        assert_eq!(video_id("https://www.youtube.com/watch?list=RD1&v=2aZN2DvMeHE&t=10s"), id);
+        assert_eq!(video_id("youtube.com/shorts/2aZN2DvMeHE?feature=share"), id);
+        assert_eq!(video_id("youtube.com/watch?v=../../x"), None);
+        assert_eq!(video_id("evil.com/youtube.com/watch?v=2aZN2DvMeHE"), None);
+        assert_eq!(video_id("pesquisa qualquer"), None);
     }
 
     #[test]

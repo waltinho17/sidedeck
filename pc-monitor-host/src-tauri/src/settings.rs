@@ -4,6 +4,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use tokio::sync::watch;
+
 /// Changes every time the host starts. The dashboard reloads itself when it
 /// sees a different value, so a phone that kept the page open picks up new
 /// HTML/CSS/JS after an update instead of running the old code forever.
@@ -709,6 +711,8 @@ pub struct AppState {
     /// A model shown on the phone for a few seconds ("Ver no celular" on the
     /// Modelos tab) instead of the one in use, and until when.
     phone_preview: Mutex<Option<(String, Instant)>>,
+    /// Ticks whenever what the panel should show changes.
+    changes: watch::Sender<()>,
 }
 
 impl AppState {
@@ -720,6 +724,7 @@ impl AppState {
             adb_connected: AtomicBool::new(false),
             latest_sample: Mutex::new(String::new()),
             phone_preview: Mutex::new(None),
+            changes: watch::channel(()).0,
         }
     }
 
@@ -739,11 +744,29 @@ impl AppState {
         save(&settings)?;
         crate::i18n::set_current(&settings.language);
         *self.settings.lock().unwrap() = settings;
+        self.changes.send_replace(());
         Ok(())
+    }
+
+    pub fn subscribe(&self) -> watch::Receiver<()> {
+        self.changes.subscribe()
+    }
+
+    /// Puts another model in use, from the settings window or the phone.
+    pub fn switch_model(&self, model: &str) -> Result<(), String> {
+        if !MODELS.contains(&model) {
+            return Err(crate::i18n::tr("modelo inválido", "invalid model").into());
+        }
+        // A preview still running would hide the model just chosen.
+        *self.phone_preview.lock().unwrap() = None;
+        let mut settings = self.get_settings();
+        settings.dashboard_mode = model.into();
+        self.set_settings(settings).map_err(|e| e.to_string())
     }
 
     pub fn set_phone_preview(&self, model: String, duration: Duration) {
         *self.phone_preview.lock().unwrap() = Some((model, Instant::now() + duration));
+        self.changes.send_replace(());
     }
 
     /// The model the phone should show right now instead of the one in use.
